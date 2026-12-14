@@ -443,3 +443,5 @@ button,.character,.dormFriend{touch-action:manipulation!important}
 
 html body .app .tabs{gap:0!important;padding:0!important}
 html body .app .tabs button,html body .app .tabs button:nth-child(n){margin:0!important;border-width:1px!important}
+
+.play .bonus-flames{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(100px,32vw,175px);height:150px;pointer-events:none!important;overflow:visible;z-index:5}.bonus-flames i{position:absolute;left:var(--x);bottom:0;width:var(--size);height:calc(var(--size)*1.6);background:linear-gradient(#fff6a0,#ffb000 40%,#f43b00);border-radius:70% 30% 60% 40%;box-shadow:0 0 6px #ff7400;animation:bonusFlameRise var(--duration) var(--delay) infinite linear;pointer-events:none!important}@keyframes bonusFlameRise{0%{transform:translate(0,0) scale(.5);opacity:0}20%{opacity:1}75%{opacity:.8}100%{transform:translate(var(--dx),-150px) scale(.15);opacity:0}}@media(prefers-reduced-motion:reduce){.bonus-flames i{animation:none;opacity:.5}}

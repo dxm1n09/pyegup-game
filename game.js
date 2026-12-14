@@ -26,7 +26,7 @@ const giftPrices=[5e11,6e11,7e11,8e11,9e11,1e12,5e12,1e13,5e13,1e14,2e14,1e17,1e
 const giftBonuses=[100,150,200,250,300,350,400,500,600,700,1000,3000,4000,5000,6000,7000,10000];
 const zoneNames=['여자 화장실','탈의실','DELL실','정독실','학년실','체육관','교장실'];
 const zonePrices=[2e8,5e8,1e9,2e9,5e9,1e10,1e11],zoneRise=[3e5,5e5,1e6,2e6,3e6,5e6,7e6];
-const collectibleNames=['양말 한 짝','청운티','훔친 택배','왼쪽 에어팟','갈색 여치','기숙사 마스터 키','매치포인트 동티'];
+const collectibleNames=['양말 한 짝','청운티','훔친 택배','왼쪽 에어팟','청운중 여축 축구공','기숙사 마스터 키','매치포인트 동티'];
 const collectiblePrices=[2e11,3e11,4e11,5e11,6e11,7e11,4e13];
 const clubNames=['지니어스','시나브로','시냅스','인터폴','라포르','듀스','LOD','쇼군','HBS','RCY','보늘바라기','HCUtube','ILS','CBP','매치포인트'];
 const clubPrices=[1e13,2e13,3e13,5e13,1e14,2e14,3e14,5e14,1e15,2e15,3e15,5e15,1e16,2e16,3e16];
@@ -34,7 +34,7 @@ const placeNames=['힐튼 모텔','버거킹','진짜배기','봉구스밥버거
 const placePrices=[1e15,5e15+1e8+5676e4,1e16,5e16,1e17,99e16+9999e12+9573e8,1e19,2e19,3e19+2233e8+3823e4,5e19];
 const powerNames=['반장','학생회장','기숙사 사감','학년부장','교감','교장','현대청운고 이사장'];
 const powerPrices=[1e20,2e20,3e20,5e20,1e21,2e21,3e21],powerIncome=[1e14,2e14,3e14,5e14,1e15,2e15,3e15];
-const relics=[{name:'주인 없는 청운티',price:1e7,type:'tap',bonus:.03},{name:'3년 묵은 양말',price:2e7,type:'auto',bonus:.05},{name:'정갈하게 부러진 옷걸이',price:4e7,type:'tap',bonus:.06},{name:'봉인된 너구리 스프',price:7e7,type:'auto',bonus:.08},{name:'김승훈의 갈색 여치',price:1e8,type:'all',bonus:.07}];
+const relics=[{name:'주인 없는 청운티',price:1e7,type:'tap',bonus:.03},{name:'3년 묵은 양말',price:2e7,type:'auto',bonus:.05},{name:'정갈하게 부러진 옷걸이',price:4e7,type:'tap',bonus:.06},{name:'봉인된 너구리 스프',price:7e7,type:'auto',bonus:.08},{name:'김승훈의 청운중 여축 축구공',price:1e8,type:'all',bonus:.07}];
 
 const storyChapters=[
 {level:1,title:'1화. 폐급의 탄생',scenes:[

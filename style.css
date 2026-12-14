@@ -440,3 +440,6 @@ html,body,.app{touch-action:pan-y!important;-webkit-text-size-adjust:100%!import
 button,.character,.dormFriend{touch-action:manipulation!important}
 
 .floatJam{display:inline-flex!important;align-items:center!important;gap:3px!important}.floatLogo{display:inline-block!important;width:22px!important;height:22px!important;object-fit:contain!important;vertical-align:middle!important}
+
+html body .app .tabs{gap:0!important;padding:0!important}
+html body .app .tabs button,html body .app .tabs button:nth-child(n){margin:0!important;border-width:1px!important}

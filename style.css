@@ -545,3 +545,9 @@ html body .app .play-hud .bonus-status{grid-column:1/-1;justify-self:center;posi
 html body .app .play-hud .bonus-status[hidden],html body .app .play-hud #manaBoostStatus[hidden]{display:none!important}
 html body .app .tabs #pvpOpen{background:#ffcb78!important;border:1px solid #f7f7f7!important}
 html body .app .tabs button{transform:none!important;box-shadow:none!important}
+
+.delete-account-link{display:block;margin:12px 0 4px;padding:7px 12px;border:1px solid #9b342c;border-radius:0;background:#fff0e6;color:#872b23;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.authCard .delete-account-link{margin:10px auto 0;background:transparent;color:#8e2e25;border:0;text-decoration:underline}
+.delete-account-dialog{width:min(92vw,380px);max-width:92vw;max-height:90dvh;overflow:auto;background:#f6e5c4;color:#222;border:3px solid #26231d;padding:16px;box-shadow:4px 4px #222;font:inherit}
+.delete-account-dialog::backdrop{background:#0009}.delete-account-dialog h2{margin:0 0 8px;font-size:21px;color:#8e2e25}.delete-account-dialog p{font-size:14px;line-height:1.5}.delete-account-dialog label{display:flex;flex-direction:column;gap:3px;margin:10px 0;font-weight:700}
+.delete-account-dialog input{width:100%;min-width:0;border:2px solid #564332;background:#fffaf0;color:#222;padding:9px;font:inherit}.delete-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}.delete-actions button{min-width:0;border:2px solid #2d2924;background:#ead8b2;color:#222;padding:10px;font:inherit;font-weight:800}.delete-actions #confirmDeleteAccount{background:#a32d26;color:#fff}.delete-actions button:disabled{opacity:.55}.delete-account-dialog #deleteAccountStatus{color:#8c2a23;font-weight:700}

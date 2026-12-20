@@ -623,6 +623,7 @@ setInterval(()=>{if(!document.hidden)save()},15000);document.addEventListener('v
 /* Account bridge: Firebase authentication and cloud sync are initialized separately. */
 window.pyegupAccount={
  getLocal:()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}},
+ clearDeletedAccount:()=>{window.pyegupAccount.resetForAccount();try{localStorage.removeItem(KEY);localStorage.removeItem(OLD)}catch{}},
  loadCloud:(data,preserveRewardDay=false)=>{if(!data||typeof data!=='object')return;storyPage=null;renderStoryViewer();stopAdminTest();const previousRewardDay=s.loginRewardDay,previousAttendanceDay=s.attendanceDay,previousAttendanceCount=s.attendanceCount,previousPvp=s.pvpRewardsApplied;localStorage.setItem(KEY,JSON.stringify(data));s=load();if(preserveRewardDay){s.loginRewardDay=previousRewardDay;s.attendanceDay=previousAttendanceDay;s.attendanceCount=previousAttendanceCount;s.pvpRewardsApplied=previousPvp;}const away=Math.max(0,Math.min(MAX_AWAY,(Date.now()-s.last)/1000));collectOfflineReward(away);s.last=Date.now();streak=0;lastFrame=Date.now();resetBonusClock();render();window.pyegupCloud?.queueSave?.(structuredClone(s))},
  resetForAccount:()=>{storyPage=null;renderStoryViewer();hideLoginReward();setAdminAllowed(false);$('offlineReward').hidden=true;resetBonusClock();s=initial();streak=0;lastFrame=Date.now();render()},
  snapshot:()=>structuredClone(adminTestOriginal||s),

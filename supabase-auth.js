@@ -10,11 +10,12 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
  message('Supabase 연결 설정이 필요합니다. 관리자가 supabase-config.js를 설정해야 합니다.');lock(true);
 }else{
  const sb=createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
- let uid=null,ready=false,pending=null,timer=null,saving=Promise.resolve(),activeVersion=0,username='',nickname=null,authNotice='',isAdmin=false,deletingAccount=false;
+ let uid=null,ready=false,pending=null,timer=null,saving=Promise.resolve(),activeVersion=0,username='',nickname=null,authNotice='',isAdmin=false,deletingAccount=false,nicknameRemaining=0,nicknameBusy=false;
  const emailFor=name=>name+'@'+cfg.authDomain;
  async function refreshLeaderboard(){if(!uid||!ready)return;const {data,error}=await sb.from('game_leaderboard').select('username,nickname,net_worth,growth_per_second,updated_at').limit(1000);if(error){window.pyegupLeaderboard?.setError(error.message);return}window.pyegupLeaderboard?.setRows((data||[]).map(row=>({...row,username:row.nickname||row.username,net_worth:Number(row.net_worth),growth_per_second:Number(row.growth_per_second)})))}
  const validName=name=>/^[a-z][a-z0-9_]{3,19}$/.test(name);
  const validNickname=name=>typeof name==='string'&&name===name.trim()&&Array.from(name).length>=2&&Array.from(name).length<=20&&!/[\u0000-\u001f\u007f-\u009f]/.test(name);
+ function paintNickname(value,remaining){nickname=validNickname(value)?value:username;nicknameRemaining=Number.isInteger(remaining)?Math.max(0,Math.min(3,remaining)):0;const header=el('headerNickname');header.textContent=nickname||'';header.title=nickname||'';header.hidden=!nickname;el('nicknameSettings').hidden=!uid;el('nicknameInput').value=nickname||'';el('nicknameRemaining').textContent='남은 변경 '+nicknameRemaining+'회 / 총 3회';el('nicknameChangeBtn').disabled=nicknameRemaining===0;el('nicknameInput').disabled=nicknameRemaining===0;}
  const validProfileName=name=>Array.from(name).length>=1&&Array.from(name).length<=30&&!/[\u0000-\u001f\u007f-\u009f]/.test(name);
  function queueSave(data){if(!ready||!uid)return;pending=data;clearTimeout(timer);timer=setTimeout(()=>void flush(),1800)}
  async function flush(){if(!ready||!uid||!pending)return saving;const data=pending,target=uid;pending=null;
@@ -25,11 +26,11 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
  if(approval.data?.status!=='approved'){authNotice=approval.data?.status==='rejected'?'가입 신청이 거절되었습니다. 관리자에게 문의하세요.':'가입 승인 대기 중입니다. 관리자가 수락한 뒤 로그인하세요.';message(authNotice);await sb.auth.signOut();return;}
  isAdmin=approval.data.admin===true;
  const [{data,error},verified]=await Promise.all([sb.from('game_saves').select('state').eq('user_id',user.id).maybeSingle(),sb.auth.getUser()]);if(error)throw error;if(version!==activeVersion||uid!==user.id)return;
- const storedNickname=(verified.data?.user?.id===user.id?verified.data.user:user).user_metadata?.game_nickname;nickname=validNickname(storedNickname)?storedNickname:null;
+ const storedNickname=approval.data.nickname||(verified.data?.user?.id===user.id?verified.data.user:user).user_metadata?.game_nickname;paintNickname(storedNickname,approval.data.nickname_remaining);
  if(data?.state)window.pyegupAccount.loadCloud(data.state);else window.pyegupAccount.resetForAccount();
  importBtn.hidden=!legacySave;ready=true;window.pyegupAccount.setAdminAllowed(!verified.error&&verified.data?.user?.id===user.id&&verified.data.user.app_metadata?.pyegup_admin===true);queueSave(window.pyegupAccount.snapshot());gate.hidden=true;el('logoutBtn').textContent='로그아웃';message('클라우드 연결 완료');window.pyegupAccount.beginLoginStory();void refreshLeaderboard();void pvpRequest('idle');if(isAdmin)void refreshApprovals();
  }catch(e){message('클라우드 불러오기 실패: '+e.message+' — 데이터 보호를 위해 게임을 잠갔습니다.');ready=false;}finally{lock(false)} }
- async function exit(){resetPvp();isAdmin=false;window.pyegupAccount.setAdminAllowed(false);window.pyegupAccount.hideLoginReward();window.pyegupAccount.endLoginStory();++activeVersion;ready=false;uid=null;username='';nickname=null;pending=null;clearTimeout(timer);gate.hidden=false;importBtn.hidden=true;showAuthView('login');lock(false);message(authNotice||'게임 아이디와 비밀번호로 로그인하세요.')}
+ async function exit(){resetPvp();isAdmin=false;window.pyegupAccount.setAdminAllowed(false);window.pyegupAccount.hideLoginReward();window.pyegupAccount.endLoginStory();++activeVersion;ready=false;uid=null;username='';nickname=null;paintNickname('',0);el('nicknameStatus').textContent='';pending=null;clearTimeout(timer);gate.hidden=false;importBtn.hidden=true;showAuthView('login');lock(false);message(authNotice||'게임 아이디와 비밀번호로 로그인하세요.')}
  sb.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(deletingAccount)return;if(event==='SIGNED_OUT')void exit();else if(event==='INITIAL_SESSION'||event==='SIGNED_IN'){if(session?.user&&(!ready||uid!==session.user.id))void enter(session.user);else if(!session?.user)void exit()}},0)});
  async function loginAccount(){
  const name=el('authEmail').value.trim().toLowerCase(),password=el('authPassword').value;
@@ -63,6 +64,28 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
  if(!confirm('현재 계정의 클라우드 저장을 기존 기기 저장 데이터로 덮어쓸까요?'))return;
  window.pyegupAccount.loadCloud(legacySave,true);queueSave(window.pyegupAccount.snapshot());await flush();el('settings').close();message('기존 진행 상황 가져오기 완료')};
  importBtn.onclick=()=>void importOld();
+ async function refreshNickname(){
+  if(!ready||!uid||nicknameBusy)return;const target=uid;
+  const {data,error}=await sb.rpc('pyegup_approval_status');
+  if(!error&&uid===target&&ready&&data?.status==='approved')paintNickname(data.nickname,data.nickname_remaining)
+ }
+ el('settingsBtn').addEventListener('click',()=>{el('nicknameStatus').textContent='';void refreshNickname()});
+ el('nicknameChangeBtn').onclick=async()=>{
+  if(!ready||!uid||nicknameBusy)return;
+  const target=uid,input=el('nicknameInput'),msg=el('nicknameStatus'),name=input.value.trim();
+  if(!validNickname(name)){msg.textContent='닉네임은 2~20자로 입력해 주세요.';return}
+  if(name===nickname){msg.textContent='현재 닉네임과 동일합니다.';return}
+  if(nicknameRemaining<=0){msg.textContent='닉네임 변경 횟수를 모두 사용했습니다.';return}
+  if(!confirm('닉네임을 '+name+'(으)로 변경할까요? 남은 변경 횟수 1회가 사용됩니다.'))return;
+  nicknameBusy=true;el('nicknameChangeBtn').disabled=true;input.disabled=true;msg.textContent='변경 중…';
+  try{
+   const {data,error}=await sb.rpc('pyegup_change_nickname',{p_nickname:name});
+   if(error)throw error;if(uid!==target||!ready)return;
+   paintNickname(data.nickname,data.nickname_remaining);msg.textContent='닉네임을 변경했습니다.';void refreshLeaderboard();
+  }catch(e){if(uid===target&&ready){msg.textContent=e.message?.includes('NICKNAME_LIMIT')?'닉네임 변경 횟수를 모두 사용했습니다.':'변경 실패: '+e.message}}
+  finally{nicknameBusy=false;if(uid===target&&ready){input.disabled=nicknameRemaining===0;el('nicknameChangeBtn').disabled=nicknameRemaining===0;void refreshNickname()}}
+ };
+
  const deleteDialog=el('deleteAccountDialog'),deleteForm=el('deleteAccountForm'),deleteStatus=el('deleteAccountStatus'),deleteId=el('deleteAccountId'),deletePass=el('deleteAccountPassword'),deleteConfirm=el('deleteAccountConfirm'),deleteCancel=el('cancelDeleteAccount'),deleteSubmit=el('confirmDeleteAccount');
  function openDeleteDialog(){
   if(deletingAccount||deleteDialog.open)return;

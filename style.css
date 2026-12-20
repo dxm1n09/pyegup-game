@@ -551,3 +551,12 @@ html body .app .tabs button{transform:none!important;box-shadow:none!important}
 .delete-account-dialog{width:min(92vw,380px);max-width:92vw;max-height:90dvh;overflow:auto;background:#f6e5c4;color:#222;border:3px solid #26231d;padding:16px;box-shadow:4px 4px #222;font:inherit}
 .delete-account-dialog::backdrop{background:#0009}.delete-account-dialog h2{margin:0 0 8px;font-size:21px;color:#8e2e25}.delete-account-dialog p{font-size:14px;line-height:1.5}.delete-account-dialog label{display:flex;flex-direction:column;gap:3px;margin:10px 0;font-weight:700}
 .delete-account-dialog input{width:100%;min-width:0;border:2px solid #564332;background:#fffaf0;color:#222;padding:9px;font:inherit}.delete-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}.delete-actions button{min-width:0;border:2px solid #2d2924;background:#ead8b2;color:#222;padding:10px;font:inherit;font-weight:800}.delete-actions #confirmDeleteAccount{background:#a32d26;color:#fff}.delete-actions button:disabled{opacity:.55}.delete-account-dialog #deleteAccountStatus{color:#8c2a23;font-weight:700}
+
+/* Account nickname beside the title */
+html body .app .top .brand-title>div{width:100%;min-width:0}
+html body .app .top .brand-title h1{display:flex;align-items:baseline;gap:4px;min-width:0;overflow:hidden}
+html body .app .top .game-title-text{flex:0 1 auto;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+html body .app .top #headerNickname{flex:1 1 0;min-width:0;font-size:clamp(10px,2.5vw,13px);color:#ffdf83;text-shadow:none;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .app .top #headerNickname[hidden],#nicknameSettings[hidden]{display:none!important}
+@media(max-width:420px){html body .app .top .brand-title h1{font-size:clamp(15px,4.8vw,20px)!important;gap:3px}}
+.nickname-settings{margin:12px 0;padding:10px;border:2px solid #51442f;background:#f1e0bd;color:#222}.nickname-settings h3{margin:0 0 6px;font-size:15px}.nickname-settings label{font-size:12px;font-weight:700}.nickname-edit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;margin:5px 0}.nickname-edit input{min-width:0;width:100%;border:2px solid #4f4538;background:#fff9ed;color:#222;padding:8px;font:inherit}.nickname-edit button{border:2px solid #4f4538;background:#ffdf82;color:#222;padding:8px 12px;font:inherit;font-weight:800}.nickname-edit button:disabled{opacity:.5}.nickname-settings small{font-weight:700;font-size:12px}.nickname-settings p{font-size:12px;margin:5px 0 0}

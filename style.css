@@ -475,3 +475,8 @@ html body .app .tabs button,html body .app .tabs button:nth-child(n){margin:0!im
 html body .app .play .character .tap-portrait[hidden]{display:none!important}
 html body .app .play .character .tap-portrait:not([data-ready="true"]){visibility:hidden!important;pointer-events:none!important}
 html body .app .play .character .tap-portrait[data-ready="true"]:not([hidden]){display:block!important;visibility:visible!important}
+
+/* Old cached markup may still contain the former lower portrait; never show it. */
+html body .app .play .bonus-portrait,html body .app .play #bonusPortrait{display:none!important;visibility:hidden!important}
+#manaBoostStatus[hidden]{display:none!important}
+#manaBoostStatus{font-weight:800;padding:2px 5px;background:#e5d0ff;border:1px solid #222;color:#34214c}

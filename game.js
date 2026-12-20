@@ -88,9 +88,10 @@ const storyChapters=[
 ];
 
 const titles={growth:['성장','터치 강화와 자동 수익을 키우세요.'],friends:['친구','이전 친구 Lv.10 달성 시 다음 친구 해금'],zones:['학교 구역','구매 후 가치가 초당 상승합니다.'],collect:['수집품','수집품을 모으고 되팔 수 있습니다.'],gifts:['친구들의 선물','해당 친구 Lv.30 달성 시 구매 가능'],clubs:['동아리 지배','구매 후 판매 가치가 초당 상승합니다. 판매 후 정가로 재구매할 수 있습니다.'],places:['학교 주변 시설','보유하는 동안 판매 가치가 상승하며, 판매 후 정가로 재구매합니다.'],power:['학교 권력','보유 시 판매 가치가 초당 상승합니다.'],relics:['유물','확인된 유물 5종만 우선 수록'],prestige:['재입학','레벨을 초기화하고 영구 보너스를 얻습니다.'],story:['스토리','레벨에 따라 이야기가 해금됩니다.'],achievements:['업적','달성 기록은 재입학해도 유지됩니다.'],encyclopedia:['도감','구매하거나 영입한 모든 종류의 기록입니다.'],ranking:['순위표','보유 짬과 보유 자산의 현재 시세를 합산합니다.']};
-const initial=()=>({money:0,total:0,runEarned:0,tapLevel:0,autoLevel:0,friends:Array(17).fill(0),zones:{},collect:{},gifts:[],clubs:[],places:[],power:[],assetBoughtAt:{clubs:{},places:{},power:{}},relics:[],prestiges:0,mana:0,loginRewardDay:'',attendanceDay:'',attendanceCount:0,taps:0,history:{friends:[],zones:[],collect:[],gifts:[],clubs:[],places:[],power:[],relics:[]},stats:{peakLevel:1,lifetimeTaps:0,peakCombo:0,sales:0},storyRead:[],storyShown:[],achievements:[],last:Date.now()});
+const initial=()=>({money:0,total:0,runEarned:0,tapLevel:0,autoLevel:0,friends:Array(17).fill(0),zones:{},collect:{},gifts:[],clubs:[],places:[],power:[],assetBoughtAt:{clubs:{},places:{},power:{}},relics:[],prestiges:0,mana:0,manaTapBoostUntil:0,loginRewardDay:'',attendanceDay:'',attendanceCount:0,taps:0,history:{friends:[],zones:[],collect:[],gifts:[],clubs:[],places:[],power:[],relics:[]},stats:{peakLevel:1,lifetimeTaps:0,peakCombo:0,sales:0},storyRead:[],storyShown:[],achievements:[],last:Date.now()});
 function load(){let raw;try{raw=JSON.parse(localStorage.getItem(KEY))}catch{};let s=initial();if(raw&&typeof raw==='object'){
  for(const k of ['money','total','runEarned','tapLevel','autoLevel','prestiges','mana','taps','last'])if(Number.isFinite(raw[k])&&raw[k]>=0)s[k]=raw[k];
+ if(Number.isFinite(raw.manaTapBoostUntil)&&raw.manaTapBoostUntil>Date.now())s.manaTapBoostUntil=Math.min(raw.manaTapBoostUntil,Date.now()+15000);
  if(typeof raw.loginRewardDay==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.loginRewardDay))s.loginRewardDay=raw.loginRewardDay;
  if(typeof raw.attendanceDay==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.attendanceDay))s.attendanceDay=raw.attendanceDay;
  if(Number.isSafeInteger(raw.attendanceCount)&&raw.attendanceCount>=0)s.attendanceCount=raw.attendanceCount;
@@ -169,13 +170,31 @@ function toggleAdminBonus(){
  else{manualBonus=true;bonusEndAt=0;msg('관리자 보너스 타임 시작')}
  render();
 }
-const bonusTapGain=()=>Math.floor(tapGain()*combo()*(bonusActive()?1.5:1));
-/* Keep both images decoded independently. Never swap a visible image's src. */
+const MANA_BOOST_DURATION=15000;
+const manaTapBoostActive=()=>Date.now()<s.manaTapBoostUntil;
+const bonusTapGain=()=>Math.floor(tapGain()*combo()*(bonusActive()?1.5:1)*(manaTapBoostActive()?1.5:1));
+function buyManaReward(kind){
+ if(s.mana<1)return;
+ if(kind==='auto'){
+  const amount=safe(Math.floor(autoGain()*15));if(amount<=0)return;
+  s.mana--;earn(amount);save();void window.pyegupCloud?.flushNow?.();render();msg('마나 1개 사용 · 자동 수익 '+fmt(amount)+' 짬 획득');return;
+ }
+ if(kind==='tap'&&!manaTapBoostActive()){
+  s.mana--;s.manaTapBoostUntil=Date.now()+MANA_BOOST_DURATION;
+  save();void window.pyegupCloud?.flushNow?.();render();msg('마나 1개 사용 · 15초간 터치 수익 ×1.5');
+ }
+}
+/* Only one portrait is mounted in the tap button. Preload the other off-DOM. */
+let normalTapImage=null,bonusTapImage=null;
 function syncTapPortrait(active=bonusActive()){
- const main=$('mainPortrait'),bonus=$('bonusPortrait');if(!main||!bonus)return;
+ const tap=$('tap'),main=normalTapImage,bonus=bonusTapImage;if(!tap||!main||!bonus)return;
  const mainReady=main.dataset.ready==='true',bonusReady=bonus.dataset.ready==='true';
- const showBonus=bonusReady&&(active||(!mainReady&&main.dataset.failed==='true'));
- main.hidden=showBonus;bonus.hidden=!showBonus;
+ const desired=bonusReady&&(active||(!mainReady&&main.dataset.failed==='true'))?bonus:main;
+ const mounted=tap.querySelectorAll('.tap-portrait');
+ if(mounted.length===1&&mounted[0]===desired)return;
+ // Remove every previous portrait before mounting the new one; flames are independent.
+ mounted.forEach(img=>img.remove());
+ tap.prepend(desired);
 }
 function prepareTapPortrait(img){
  const src=img.getAttribute('src');
@@ -186,7 +205,7 @@ function prepareTapPortrait(img){
  img.addEventListener('error',()=>{img.dataset.ready='false';if(!img.dataset.retried){img.dataset.retried='true';img.src=src+(src.includes('?')?'&':'?')+'retry=1';}else{img.dataset.failed='true';syncTapPortrait()}});
  if(img.complete){if(img.naturalWidth)loaded();else if(img.getAttribute('src'))img.dispatchEvent(new Event('error'))}
 }
-function updateBonusUI(){const active=bonusActive();const badge=$('bonusStatus');if(badge){const seconds=Math.max(0,Math.ceil((bonusNextAt-Date.now())/1000));badge.textContent=active?'보너스 타임! 터치 ×1.5':'다음 보너스 '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');badge.hidden=false;badge.classList.toggle('active',active)}syncTapPortrait(active);const play=$('play');if(play)play.classList.toggle('bonus-active',active);const tap=$('tap');if(tap){let fx=tap.querySelector('.bonus-flames');if(active&&!fx){fx=document.createElement('span');fx.className='bonus-flames';fx.setAttribute('aria-hidden','true');for(let i=0;i<18;i++){const p=document.createElement('i');p.style.setProperty('--x',(5+Math.random()*90)+'%');p.style.setProperty('--dx',(Math.random()*50-25)+'px');p.style.setProperty('--delay',(-Math.random()*1.5)+'s');p.style.setProperty('--duration',(0.7+Math.random()*.8)+'s');p.style.setProperty('--size',(4+Math.random()*8)+'px');fx.append(p)}tap.append(fx)}else if(!active&&fx)fx.remove();}}
+function updateBonusUI(){const active=bonusActive();const badge=$('bonusStatus');if(badge){badge.textContent='보너스 타임! 터치 ×1.5';badge.hidden=!active;badge.classList.toggle('active',active)}$('manaBoostStatus').hidden=!manaTapBoostActive();syncTapPortrait(active);const play=$('play');if(play)play.classList.toggle('bonus-active',active);const tap=$('tap');if(tap){let fx=tap.querySelector('.bonus-flames');if(active&&!fx){fx=document.createElement('span');fx.className='bonus-flames';fx.setAttribute('aria-hidden','true');for(let i=0;i<18;i++){const p=document.createElement('i');p.style.setProperty('--x',(5+Math.random()*90)+'%');p.style.setProperty('--dx',(Math.random()*50-25)+'px');p.style.setProperty('--delay',(-Math.random()*1.5)+'s');p.style.setProperty('--duration',(0.7+Math.random()*.8)+'s');p.style.setProperty('--size',(4+Math.random()*8)+'px');fx.append(p)}tap.append(fx)}else if(!active&&fx)fx.remove();}}
 
 const friendIncome=()=>s.friends.reduce((m,l,i)=>m+(l?friendPrices[i]/100*Math.pow(1.12,l-1)*l:0),0);
 const autoGain=()=>safe(Math.floor(friendIncome()*bonusRelic('auto')*permanent()));
@@ -368,13 +387,16 @@ function drawItems(){const el=$('items');el.replaceChildren();updateRecords();$(
  },!owned&&!canAfford(price));
  });
  }else if(tab==='relics'){
- const p=document.createElement('p');p.className='note';p.textContent='유물 항아리 · 마나 '+fmt(s.mana)+'개. 터치 5,000회마다 마나 1개 획득. 유물 10종 중 세부 수치가 확인된 5종만 구현되어 있습니다. ';el.append(p);
+ const p=document.createElement('p');p.className='note';p.textContent='보유 마나 '+fmt(s.mana)+'개 · 터치 5,000회마다 마나 1개 획득';el.append(p);
+ const autoReward=safe(Math.floor(autoGain()*15));
+ addItem('15초치 자동 수익','즉시 +'+fmt(autoReward)+' 짬','마나 1개',()=>buyManaReward('auto'),s.mana<1||autoReward<=0);
+ addItem('15초 터치 수익 ×1.5','15초 동안 터치할 때 얻는 짬 1.5배',manaTapBoostActive()?'사용 중':'마나 1개',()=>buyManaReward('tap'),s.mana<1||manaTapBoostActive());
  const b=document.createElement('button');b.className='bigbutton';b.textContent='유물 항아리 1회 뽑기 · 마나 3개';b.disabled=s.mana<3;b.onclick=()=>drawRelic(3,1);el.append(b);
  const b2=document.createElement('button');b2.className='bigbutton';b2.style.marginTop='8px';b2.textContent='유물 항아리 11회 뽑기 · 마나 30개';b2.disabled=s.mana<30;b2.onclick=()=>drawRelic(30,11);el.append(b2);
  relics.forEach((r,i)=>{const owned=s.relics.includes(i);addItem(r.name,`${r.type==='tap'?'터치':r.type==='auto'?'자동':'전체'} 수익 +${Math.round(r.bonus*100)}%`,owned?'보유 중':'구매 '+fmt(r.price),()=>actionBuy(r.price,()=>s.relics.push(i),r.name+' 획득'),owned||!canAfford(r.price))});
  }else if(tab==='prestige'){
  const can=level()>=300;const p=document.createElement('p');p.className='note';p.textContent=`현재 레벨 ${fmt(level())} · 재입학 ${s.prestiges}회 · 영구 수익 배율 ×${permanent().toFixed(1)}. 레벨 300부터 재입학할 수 있습니다. 재입학하면 짬, 친구, 구매한 콘텐츠, 일반 강화가 초기화되고 영구 수익 +10%를 얻습니다. 재입학 보너스 수치는 임시 설정입니다.`;el.append(p);
- const b=document.createElement('button');b.className='bigbutton';b.textContent=can?'재입학하기 · 영구 수익 +10%':'레벨 300에 해금';b.disabled=!can;b.onclick=()=>{if(!confirm('재입학하면 현재 짬과 구매 콘텐츠가 초기화됩니다. 계속할까요?'))return;const next=initial();next.total=s.total;next.prestiges=s.prestiges+1;next.mana=s.mana;next.loginRewardDay=s.loginRewardDay;next.attendanceDay=s.attendanceDay;next.attendanceCount=s.attendanceCount;next.history=structuredClone(s.history);next.stats=structuredClone(s.stats);next.storyRead=[...s.storyRead];next.storyShown=[...s.storyShown];next.achievements=[...s.achievements];s=next;streak=0;save();render()};el.append(b);
+ const b=document.createElement('button');b.className='bigbutton';b.textContent=can?'재입학하기 · 영구 수익 +10%':'레벨 300에 해금';b.disabled=!can;b.onclick=()=>{if(!confirm('재입학하면 현재 짬과 구매 콘텐츠가 초기화됩니다. 계속할까요?'))return;const next=initial();next.total=s.total;next.prestiges=s.prestiges+1;next.mana=s.mana;next.manaTapBoostUntil=s.manaTapBoostUntil;next.loginRewardDay=s.loginRewardDay;next.attendanceDay=s.attendanceDay;next.attendanceCount=s.attendanceCount;next.history=structuredClone(s.history);next.stats=structuredClone(s.stats);next.storyRead=[...s.storyRead];next.storyShown=[...s.storyShown];next.achievements=[...s.achievements];s=next;streak=0;save();render()};el.append(b);
  }
 }
 function drawRelic(cost,n){if(s.mana<cost)return;s.mana-=cost;const got=[];for(let j=0;j<n;j++){const i=Math.floor(Math.random()*relics.length);if(!s.relics.includes(i)){s.relics.push(i);got.push(relics[i].name)}}msg(got.length?'유물 획득: '+got.join(', '):'이미 보유한 유물만 나왔습니다');save();render()}
@@ -419,7 +441,9 @@ $('shareBtn').onclick=async()=>{
 };
 $('settingsBtn').onclick=()=>{updateAdminUI();$('settings').showModal()};
 $('adminInfinite').onclick=toggleAdminTest;$('adminBonus').onclick=toggleAdminBonus;
-prepareTapPortrait($('mainPortrait'));prepareTapPortrait($('bonusPortrait'));
+normalTapImage=$('mainPortrait');
+bonusTapImage=new Image();bonusTapImage.className='tap-portrait';bonusTapImage.alt='';bonusTapImage.src='assets/characters/bonus.png?v=portrait-20261220';
+prepareTapPortrait(normalTapImage);prepareTapPortrait(bonusTapImage);
 $('storyClose').onclick=()=>{storyPage=null;renderStoryViewer()};
 $('storySkip').onclick=()=>{storyPage=null;save();renderStoryViewer()};
 $('storyPrev').onclick=()=>{if(storyPage&&storyPage.scene>0){storyPage.scene--;renderStoryViewer()}};

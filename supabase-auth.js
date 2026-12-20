@@ -10,45 +10,48 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
  message('Supabase 연결 설정이 필요합니다. 관리자가 supabase-config.js를 설정해야 합니다.');lock(true);
 }else{
  const sb=createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
- let uid=null,ready=false,pending=null,timer=null,saving=Promise.resolve(),activeVersion=0,username='',nickname=null;
+ let uid=null,ready=false,pending=null,timer=null,saving=Promise.resolve(),activeVersion=0,username='',nickname=null,authNotice='',isAdmin=false;
  const emailFor=name=>name+'@'+cfg.authDomain;
  async function refreshLeaderboard(){if(!uid||!ready)return;const {data,error}=await sb.from('game_leaderboard').select('username,nickname,net_worth,growth_per_second,updated_at').limit(1000);if(error){window.pyegupLeaderboard?.setError(error.message);return}window.pyegupLeaderboard?.setRows((data||[]).map(row=>({...row,username:row.nickname||row.username,net_worth:Number(row.net_worth),growth_per_second:Number(row.growth_per_second)})))}
  const validName=name=>/^[a-z][a-z0-9_]{3,19}$/.test(name);
  const validNickname=name=>typeof name==='string'&&name===name.trim()&&Array.from(name).length>=2&&Array.from(name).length<=20&&!/[\u0000-\u001f\u007f-\u009f]/.test(name);
- const validProfileName=name=>Array.from(name).length<=30&&!/[\u0000-\u001f\u007f-\u009f]/.test(name);
+ const validProfileName=name=>Array.from(name).length>=1&&Array.from(name).length<=30&&!/[\u0000-\u001f\u007f-\u009f]/.test(name);
  function queueSave(data){if(!ready||!uid)return;pending=data;clearTimeout(timer);timer=setTimeout(()=>void flush(),1800)}
  async function flush(){if(!ready||!uid||!pending)return saving;const data=pending,target=uid;pending=null;
  saving=saving.catch(()=>{}).then(async()=>{if(uid!==target||!ready)return;const {error}=await sb.from('game_saves').upsert({user_id:target,state:data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;const total=window.pyegupLeaderboard?.snapshot?.();if(total){const {error:rankErr}=await sb.from('game_leaderboard').upsert({user_id:target,username,nickname,net_worth:total.net_worth,growth_per_second:total.growth_per_second,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(rankErr)throw rankErr}}).catch(e=>{if(uid===target){pending=data;message('클라우드 저장 실패: '+e.message)}});return saving}
  window.pyegupCloud={get ready(){return ready},queueSave,flushNow:()=>{clearTimeout(timer);return flush()},refreshLeaderboard:()=>void refreshLeaderboard()};
  async function enter(user){const version=++activeVersion;ready=false;window.pyegupAccount.setAdminAllowed(false);window.pyegupAccount.hideLoginReward();uid=user.id;username=(user.email||'').split('@')[0];nickname=null;lock(true);showAuthView('login');gate.hidden=false;message('계정 진행 상황 불러오는 중…');
- try{const [{data,error},verified]=await Promise.all([sb.from('game_saves').select('state').eq('user_id',user.id).maybeSingle(),sb.auth.getUser()]);if(error)throw error;if(version!==activeVersion||uid!==user.id)return;
+ try{const approval=await sb.rpc('pyegup_approval_status');if(approval.error)throw approval.error;if(version!==activeVersion||uid!==user.id)return;
+ if(approval.data?.status!=='approved'){authNotice=approval.data?.status==='rejected'?'가입 신청이 거절되었습니다. 관리자에게 문의하세요.':'가입 승인 대기 중입니다. 관리자가 수락한 뒤 로그인하세요.';message(authNotice);await sb.auth.signOut();return;}
+ isAdmin=approval.data.admin===true;
+ const [{data,error},verified]=await Promise.all([sb.from('game_saves').select('state').eq('user_id',user.id).maybeSingle(),sb.auth.getUser()]);if(error)throw error;if(version!==activeVersion||uid!==user.id)return;
  const storedNickname=(verified.data?.user?.id===user.id?verified.data.user:user).user_metadata?.game_nickname;nickname=validNickname(storedNickname)?storedNickname:null;
  if(data?.state)window.pyegupAccount.loadCloud(data.state);else window.pyegupAccount.resetForAccount();
- importBtn.hidden=!legacySave;ready=true;window.pyegupAccount.setAdminAllowed(!verified.error&&verified.data?.user?.id===user.id&&verified.data.user.app_metadata?.pyegup_admin===true);queueSave(window.pyegupAccount.snapshot());gate.hidden=true;el('logoutBtn').textContent='로그아웃';message('클라우드 연결 완료');window.pyegupAccount.offerLoginReward();void refreshLeaderboard();
+ importBtn.hidden=!legacySave;ready=true;window.pyegupAccount.setAdminAllowed(!verified.error&&verified.data?.user?.id===user.id&&verified.data.user.app_metadata?.pyegup_admin===true);queueSave(window.pyegupAccount.snapshot());gate.hidden=true;el('logoutBtn').textContent='로그아웃';message('클라우드 연결 완료');window.pyegupAccount.offerLoginReward();void refreshLeaderboard();void pvpRequest('idle');if(isAdmin)void refreshApprovals();
  }catch(e){message('클라우드 불러오기 실패: '+e.message+' — 데이터 보호를 위해 게임을 잠갔습니다.');ready=false;}finally{lock(false)} }
- async function exit(){window.pyegupAccount.setAdminAllowed(false);window.pyegupAccount.hideLoginReward();++activeVersion;ready=false;uid=null;username='';nickname=null;pending=null;clearTimeout(timer);gate.hidden=false;importBtn.hidden=true;showAuthView('login');lock(false);message('게임 아이디와 비밀번호로 로그인하세요.')}
+ async function exit(){resetPvp();isAdmin=false;window.pyegupAccount.setAdminAllowed(false);window.pyegupAccount.hideLoginReward();++activeVersion;ready=false;uid=null;username='';nickname=null;pending=null;clearTimeout(timer);gate.hidden=false;importBtn.hidden=true;showAuthView('login');lock(false);message(authNotice||'게임 아이디와 비밀번호로 로그인하세요.')}
  sb.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event==='SIGNED_OUT')void exit();else if(event==='INITIAL_SESSION'||event==='SIGNED_IN'){if(session?.user&&(!ready||uid!==session.user.id))void enter(session.user);else if(!session?.user)void exit()}},0)});
  async function loginAccount(){
  const name=el('authEmail').value.trim().toLowerCase(),password=el('authPassword').value;
  if(!validName(name)){message('아이디는 영문 소문자로 시작하는 4~20자의 영문·숫자·밑줄만 가능합니다.');return}
  if(password.length<8){message('비밀번호는 8자 이상이어야 합니다.');return}
- lock(true);message('로그인 중…');
+ authNotice='';lock(true);message('로그인 중…');
  try{const {error}=await sb.auth.signInWithPassword({email:emailFor(name),password});if(error)throw error;el('authPassword').value=''}
  catch(e){message(e.code==='invalid_credentials'?'아이디 또는 비밀번호를 확인해 주세요.':'로그인 실패: '+e.message)}finally{lock(false)}
  }
  async function registerAccount(){
  const id=el('registerId').value.trim().toLowerCase(),profileName=el('registerName').value.trim(),gameNickname=el('registerNickname').value.trim(),password=el('registerPassword').value,confirmPassword=el('registerPasswordConfirm').value;
  if(!validName(id)){message('아이디는 영문 소문자로 시작하는 4~20자의 영문·숫자·밑줄만 가능합니다.');return}
- if(!validProfileName(profileName)){message('이름은 30자 이하로 입력해 주세요.');return}
+ if(!validProfileName(profileName)){message('이름은 필수이며 1~30자로 입력해 주세요.');return}
  if(!validNickname(gameNickname)){message('게임 닉네임은 2~20자로 입력해 주세요.');return}
  if(password.length<8){message('비밀번호는 8자 이상이어야 합니다.');return}
  if(password!==confirmPassword){message('두 비밀번호가 일치하지 않습니다.');return}
- lock(true);message('회원가입 중…');
+ authNotice='';lock(true);message('가입 신청 중…');
  try{
- const {data,error}=await sb.auth.signUp({email:emailFor(id),password,options:{data:{profile_name:profileName||null,game_nickname:gameNickname}}});
+ const {data,error}=await sb.auth.signUp({email:emailFor(id),password,options:{data:{profile_name:profileName,game_nickname:gameNickname}}});
  if(error)throw error;
  if(!data.session)throw Error('가입이 완료되지 않았습니다. 이미 존재하는 아이디인지 확인하거나 관리자에게 문의하세요.');
- el('authEmail').value=id;el('signupForm').reset();showAuthView('login');message('회원가입 완료! 게임을 불러오는 중…');
+ el('authEmail').value=id;el('signupForm').reset();showAuthView('login');authNotice='가입 신청 완료! 관리자 승인 후 로그인할 수 있습니다.';message(authNotice);
  }catch(e){message(e.code==='user_already_exists'||e.code==='email_exists'?'이미 등록된 아이디입니다. 로그인하거나 다른 아이디를 사용해 주세요.':'회원가입 실패: '+e.message)}finally{lock(false)}
  }
  el('loginForm').addEventListener('submit',e=>{e.preventDefault();if(!login.disabled)void loginAccount()});
@@ -60,4 +63,65 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
  if(!confirm('현재 계정의 클라우드 저장을 기존 기기 저장 데이터로 덮어쓸까요?'))return;
  window.pyegupAccount.loadCloud(legacySave,true);queueSave(window.pyegupAccount.snapshot());await flush();el('settings').close();message('기존 진행 상황 가져오기 완료')};
  importBtn.onclick=()=>void importOld();
+ const approvalList=el('approvalList');
+ async function refreshApprovals(){
+  if(!ready||!isAdmin)return;
+  const target=uid;const {data,error}=await sb.rpc('pyegup_pending_approvals');
+  if(uid!==target||!ready||!isAdmin)return;
+  approvalList.replaceChildren();
+  if(error){approvalList.textContent='가입 요청 확인 실패: '+error.message;return}
+  el('settingsBtn').classList.toggle('approval-badge',!!data?.length);
+  if(!data?.length){approvalList.textContent='대기 중인 신청이 없습니다.';return}
+  for(const row of data){
+   const card=document.createElement('div');card.className='approval-card';const info=document.createElement('p');info.textContent='이름: '+row.name+' / 아이디: '+row.username+' / 닉네임: '+row.nickname;card.append(info);
+   for(const accept of [true,false]){
+    const b=document.createElement('button');b.type='button';b.textContent=accept?'수락':'거절';b.onclick=async()=>{if(!confirm(row.username+' 가입을 '+(accept?'수락':'거절')+'할까요?'))return;for(const child of card.querySelectorAll('button'))child.disabled=true;const {error}=await sb.rpc('pyegup_review_approval',{p_id:row.id,p_accept:accept});if(error)alert(error.message);void refreshApprovals()};card.append(b)
+   }approvalList.append(card)
+  }
+ }
+ el('approvalRefresh').onclick=()=>void refreshApprovals();
+ el('settingsBtn').addEventListener('click',()=>void refreshApprovals());
+ setInterval(()=>{if(isAdmin&&ready)void refreshApprovals()},15000);
+ const dlg=el('pvpDialog'),tap=el('pvpTap'),join=el('pvpJoin'),cancel=el('pvpCancel');
+ let pvp=null,localScore=0,offset=0,pvpBusy=false,pvpGeneration=0;
+ function resetPvp(){pvpGeneration++;pvp=null;localScore=0;pvpBusy=false;if(dlg.open)dlg.close();paintPvp()}
+ function paintPvp(){
+  const state=pvp?.state||'idle', now=Date.now()+offset;
+  const running=state==='match', start=running?Date.parse(pvp.starts):0,end=running?Date.parse(pvp.ends):0;
+  const left=running?Math.max(0,(end-now)/1000):state==='finished'?0:20;
+  el('pvpOwn').textContent=running?Math.max(localScore,pvp.own):state==='finished'?pvp.own:0;
+  el('pvpOther').textContent=(running||state==='finished')?pvp.other:0;
+  el('pvpOpponent').textContent=pvp?.opponent||'상대';
+  el('pvpTimer').textContent=running&&now<start?'시작 '+Math.ceil((start-now)/1000):left.toFixed(1)+'초';
+  el('pvpTimeBar').style.width=(left/20*100)+'%';
+  tap.disabled=!ready||!running||now<start||now>=end;
+  join.hidden=running||state==='queue';join.disabled=pvpBusy||!ready;join.textContent=state==='finished'?'다시 대결':'상대 찾기';
+  cancel.hidden=state!=='queue';cancel.disabled=pvpBusy;
+  el('pvpClose').disabled=running;
+  el('pvpStatus').textContent=state==='queue'?'상대를 찾는 중…':running?now<start?'잠시 후 시작!':now<end?'최대한 많이 터치하세요!':'서버에서 결과 확인 중…':state==='finished'?({win:'승리! 보석 5개 획득!',lose:'패배! 다시 도전해 보세요.',draw:'무승부!',none:'보상 조건 미충족 · 두 사람 모두 10회 이상 터치해야 합니다.'}[pvp.result]||'대결 종료'):'상대보다 많이 터치하면 보석 5개!';
+ }
+ async function pvpRequest(action){
+  if(!ready||!uid||pvpBusy)return;
+  const generation=pvpGeneration,target=uid; pvpBusy=true;
+  try{
+   const {data,error}=await sb.rpc('pyegup_pvp',{p_action:action,p_match:pvp?.id||null,p_score:localScore});
+   if(error)throw error;
+   if(generation!==pvpGeneration||target!==uid)return;
+   if(data?.id!==pvp?.id)localScore=data?.own||0;
+   pvp=data;offset=Date.parse(data.now)-Date.now();
+   if(window.pyegupAccount.applyPvpRewards(data.reward_total))await window.pyegupCloud.flushNow();
+   paintPvp();
+  }catch(e){if(target===uid&&generation===pvpGeneration)el('pvpStatus').textContent='연결 오류: '+e.message}
+  finally{if(generation===pvpGeneration)pvpBusy=false}
+ }
+ el('pvpOpen').onclick=()=>{if(!ready)return;dlg.showModal();paintPvp();void pvpRequest(pvp?.state==='queue'||pvp?.state==='match'?'sync':'idle')};
+ el('pvpClose').onclick=()=>{if(pvp?.state==='match')return;if(pvp?.state==='queue')void pvpRequest('cancel');dlg.close()};
+ dlg.addEventListener('cancel',e=>{if(pvp?.state==='match')e.preventDefault();else if(pvp?.state==='queue')void pvpRequest('cancel')});
+ join.onclick=()=>void pvpRequest('join');
+ cancel.onclick=()=>void pvpRequest('cancel');
+ tap.addEventListener('click',e=>{if(!e.isTrusted||tap.disabled)return;localScore++;paintPvp();tap.classList.remove('pvp-hit');void tap.offsetWidth;tap.classList.add('pvp-hit')});
+ setInterval(()=>{if(dlg.open){if(pvp?.state==='queue'||pvp?.state==='match')void pvpRequest('sync');else paintPvp()}},700);
+ setInterval(()=>{if(dlg.open)paintPvp()},60);
+ setInterval(()=>{if(ready&&!dlg.open)void pvpRequest('idle')},15000);
+
 }

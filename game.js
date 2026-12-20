@@ -167,6 +167,7 @@ function load(){let raw;try{raw=JSON.parse(localStorage.getItem(KEY))}catch{};le
  }else{try{const old=JSON.parse(localStorage.getItem(OLD));if(old){s.money=Math.max(0,old.points||0);s.total=Math.max(0,old.totalEarned||0);s.runEarned=s.total;s.tapLevel=Math.max(0,old.tapUpgrades||0);s.autoLevel=Math.max(0,old.autoUpgrades||0);}}catch{}}
  return s;
 }
+let storySessionShown=new Set(),loginStorySequence=false;
 let s=load(),tab='growth',storyPage=null,collectionCategory='friends',lastFrame=Date.now(),lastTap=0,streak=0,renderAt=0;
 const fmt=n=>{
  if(!Number.isFinite(n))return '매우 큰 수';
@@ -352,18 +353,32 @@ function displayStory(container){
   const title=document.createElement('strong');title.textContent=available?chapter.title:'잠김 · Lv.'+chapter.level;
   const desc=document.createElement('p');desc.textContent=available?'Lv.'+chapter.level+' · 5장면 · '+(s.storyRead.includes(i)?'완독':'열람 가능'):'Lv.'+chapter.level+' 달성 시 공개';
   const b=document.createElement('button');b.className='archive-button';b.textContent=available?(s.storyRead.includes(i)?'다시 보기':'읽기'):'잠김';b.disabled=!available;
-  b.onclick=()=>{if(!s.storyShown.includes(i))s.storyShown.push(i);storyPage={chapter:i,scene:0};renderStoryViewer();save()};
+  b.onclick=()=>{if(!window.pyegupCloud?.ready||!$('authGate').hidden)return;storySessionShown.add(i);if(!s.storyShown.includes(i))s.storyShown.push(i);storyPage={chapter:i,scene:0};renderStoryViewer();save()};
   row.append(title,desc,b);container.append(row);
  });
 }
 function maybeOpenStory(){
- if(storyPage||document.hidden||!window.pyegupCloud?.ready||!$('authGate').hidden||!$('offlineReward').hidden||$('settings').open||loginRewardPending||!$('loginReward').hidden||!s?.stats?.peakLevel)return;
- const next=storyChapters.findIndex((chapter,i)=>s.stats.peakLevel>=chapter.level&&!s.storyShown.includes(i));
- if(next<0)return;
- s.storyShown.push(next);
+ if(storyPage||document.hidden||!window.pyegupCloud?.ready||!$('authGate').hidden||!$('offlineReward').hidden||$('settings').open||$('pvpDialog')?.open||loginRewardPending||!$('loginReward').hidden||!s?.stats?.peakLevel)return;
+ const next=storyChapters.findIndex((chapter,i)=>s.stats.peakLevel>=chapter.level&&!s.storyRead.includes(i)&&!storySessionShown.has(i));
+ if(next<0){
+  if(loginStorySequence){loginStorySequence=false;offerLoginReward()}
+  return;
+ }
+ storySessionShown.add(next);
+ if(!s.storyShown.includes(next))s.storyShown.push(next);
  storyPage={chapter:next,scene:0};
  renderStoryViewer();
  save();
+}
+function beginLoginStory(){
+ storyPage=null;storySessionShown.clear();loginStorySequence=true;renderStoryViewer();
+ maybeOpenStory();
+}
+function endLoginStory(){
+ loginStorySequence=false;storySessionShown.clear();storyPage=null;renderStoryViewer();
+}
+function dismissStory(){
+ storyPage=null;renderStoryViewer();save();maybeOpenStory();
 }
 function renderStoryViewer(){
  const viewer=$('storyViewer');if(!viewer)return;
@@ -524,10 +539,10 @@ $('adminInfinite').onclick=toggleAdminTest;$('adminBonus').onclick=toggleAdminBo
 normalTapImage=$('mainPortrait');
 bonusTapImage=new Image();bonusTapImage.className='tap-portrait';bonusTapImage.alt='';bonusTapImage.src='assets/characters/bonus.png?v=portrait-20261220';
 prepareTapPortrait(normalTapImage);prepareTapPortrait(bonusTapImage);
-$('storyClose').onclick=()=>{storyPage=null;renderStoryViewer()};
-$('storySkip').onclick=()=>{storyPage=null;save();renderStoryViewer()};
+$('storyClose').onclick=dismissStory;
+$('storySkip').onclick=dismissStory;
 $('storyPrev').onclick=()=>{if(storyPage&&storyPage.scene>0){storyPage.scene--;renderStoryViewer()}};
-$('storyNext').onclick=()=>{if(!storyPage)return;const idx=storyPage.chapter;if(storyPage.scene<storyChapters[idx].scenes.length-1){storyPage.scene++;renderStoryViewer()}else{if(!s.storyRead.includes(idx))s.storyRead.push(idx);storyPage=null;save();render();renderStoryViewer()}};
+$('storyNext').onclick=()=>{if(!storyPage)return;const idx=storyPage.chapter;if(storyPage.scene<storyChapters[idx].scenes.length-1){storyPage.scene++;renderStoryViewer()}else{if(!s.storyRead.includes(idx))s.storyRead.push(idx);storyPage=null;renderStoryViewer();save();render()}};
 $('resetBtn').onclick=()=>{if(!confirm('모든 게임 진행 상황을 초기화할까요?'))return;if(!adminUnlimited()){localStorage.removeItem(KEY);localStorage.removeItem(OLD)}const rewardDay=s.loginRewardDay,attendanceDay=s.attendanceDay,attendanceCount=s.attendanceCount,pvpApplied=s.pvpRewardsApplied;s=initial();s.pvpRewardsApplied=pvpApplied;s.loginRewardDay=rewardDay;s.attendanceDay=attendanceDay;s.attendanceCount=attendanceCount;$('settings').close();render();msg('게임을 초기화했습니다')};
 /* Free daily login reward. Korea Standard Time is used for the account's day. */
 let loginRewardPending=false,loginRewardRound=null,attendanceMessage='';
@@ -594,7 +609,7 @@ function showOfflineReward(gained,seconds){
  $('offlineDuration').textContent='자리 비운 시간: '+(seconds>=3600?Math.floor(seconds/3600)+'시간 '+Math.floor(seconds%3600/60)+'분':seconds>=60?Math.floor(seconds/60)+'분':'1분 미만');
  modal.hidden=false;
 }
-$('offlineClose').onclick=()=>{$('offlineReward').hidden=true;showLoginReward();maybeOpenStory()};
+$('offlineClose').onclick=()=>{$('offlineReward').hidden=true;if(loginStorySequence)maybeOpenStory();else{showLoginReward();maybeOpenStory()}};
 function collectOfflineReward(seconds){
  const gained=Math.floor(autoGain()*seconds*OFFLINE);
  if(gained>0)earn(gained);
@@ -612,6 +627,6 @@ window.pyegupAccount={
  resetForAccount:()=>{storyPage=null;renderStoryViewer();hideLoginReward();setAdminAllowed(false);$('offlineReward').hidden=true;resetBonusClock();s=initial();streak=0;lastFrame=Date.now();render()},
  snapshot:()=>structuredClone(adminTestOriginal||s),
  applyPvpRewards:(total)=>{if(adminUnlimited()||!Number.isSafeInteger(total)||total<0)return false;const delta=total-s.pvpRewardsApplied;if(delta<=0)return false;s.pvpRewardsApplied=total;s.mana+=delta;save();render();msg("PvP 승리 보상: 보석 "+delta+"개 획득!");return true;},
- offerLoginReward,hideLoginReward,setAdminAllowed,
+ beginLoginStory,endLoginStory,offerLoginReward,hideLoginReward,setAdminAllowed,
  saveNow:()=>save()
 };

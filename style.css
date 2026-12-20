@@ -462,3 +462,19 @@ html body .app .tabs button,html body .app .tabs button:nth-child(n){margin:0!im
 .login-reward-options button.reward-chosen{outline:3px solid #222;outline-offset:2px}
 #loginRewardClose{width:100%;padding:12px;margin-top:18px;border:2px solid #222;background:#ffeb00;color:#111;font:inherit;font-weight:800;cursor:pointer}
 .login-reward-card small{display:block;margin-top:16px;font-size:12px;color:#695a40}
+
+/* Account-only controls and seven-day cumulative attendance. */
+.admin-controls[hidden],#adminTestStatus[hidden],#loginRewardOptions[hidden]{display:none!important}
+.admin-controls{margin-top:16px;padding:12px;border:2px solid #222;background:#ead6a9;color:#222}
+.admin-controls h3{margin:0 0 10px;font-size:16px}
+.admin-controls button{width:100%;margin:3px 0;padding:10px;border:2px solid #222;background:#f5e1ba;color:#222;font:inherit;font-weight:700;cursor:pointer}
+#adminTestStatus{font-size:12px;margin:6px 0 10px}
+.login-reward-card{max-height:calc(100vh - 32px);overflow:auto}
+.attendance-panel{margin:0 0 14px;padding:10px;background:#ebd3a0;border:1px solid #57492f}
+.attendance-panel h3{font-size:16px;margin:0 0 8px}
+.attendance-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.attendance-tile{display:flex;flex-direction:column;gap:3px;padding:5px 2px;min-height:46px;border:1px solid #8e7950;background:#f5e1ba;align-items:center;justify-content:center;font-size:10px;line-height:1.25;word-break:keep-all}
+.attendance-tile b{font-size:12px}
+.attendance-tile.attended{background:#c9e0aa;border-color:#4b6336}
+.attendance-tile.today{outline:2px solid #263b1c;outline-offset:-2px}
+#attendanceResult{font-size:13px;min-height:0;margin:8px 0 0;font-weight:bold}

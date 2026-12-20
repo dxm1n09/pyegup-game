@@ -88,10 +88,12 @@ const storyChapters=[
 ];
 
 const titles={growth:['성장','터치 강화와 자동 수익을 키우세요.'],friends:['친구','이전 친구 Lv.10 달성 시 다음 친구 해금'],zones:['학교 구역','구매 후 가치가 초당 상승합니다.'],collect:['수집품','수집품을 모으고 되팔 수 있습니다.'],gifts:['친구들의 선물','해당 친구 Lv.30 달성 시 구매 가능'],clubs:['동아리 지배','구매 후 판매 가치가 초당 상승합니다. 판매 후 정가로 재구매할 수 있습니다.'],places:['학교 주변 시설','보유하는 동안 판매 가치가 상승하며, 판매 후 정가로 재구매합니다.'],power:['학교 권력','보유 시 판매 가치가 초당 상승합니다.'],relics:['유물','확인된 유물 5종만 우선 수록'],prestige:['재입학','레벨을 초기화하고 영구 보너스를 얻습니다.'],story:['스토리','레벨에 따라 이야기가 해금됩니다.'],achievements:['업적','달성 기록은 재입학해도 유지됩니다.'],encyclopedia:['도감','구매하거나 영입한 모든 종류의 기록입니다.'],ranking:['순위표','보유 짬과 보유 자산의 현재 시세를 합산합니다.']};
-const initial=()=>({money:0,total:0,runEarned:0,tapLevel:0,autoLevel:0,friends:Array(17).fill(0),zones:{},collect:{},gifts:[],clubs:[],places:[],power:[],assetBoughtAt:{clubs:{},places:{},power:{}},relics:[],prestiges:0,mana:0,loginRewardDay:'',taps:0,history:{friends:[],zones:[],collect:[],gifts:[],clubs:[],places:[],power:[],relics:[]},stats:{peakLevel:1,lifetimeTaps:0,peakCombo:0,sales:0},storyRead:[],storyShown:[],achievements:[],last:Date.now()});
+const initial=()=>({money:0,total:0,runEarned:0,tapLevel:0,autoLevel:0,friends:Array(17).fill(0),zones:{},collect:{},gifts:[],clubs:[],places:[],power:[],assetBoughtAt:{clubs:{},places:{},power:{}},relics:[],prestiges:0,mana:0,loginRewardDay:'',attendanceDay:'',attendanceCount:0,taps:0,history:{friends:[],zones:[],collect:[],gifts:[],clubs:[],places:[],power:[],relics:[]},stats:{peakLevel:1,lifetimeTaps:0,peakCombo:0,sales:0},storyRead:[],storyShown:[],achievements:[],last:Date.now()});
 function load(){let raw;try{raw=JSON.parse(localStorage.getItem(KEY))}catch{};let s=initial();if(raw&&typeof raw==='object'){
  for(const k of ['money','total','runEarned','tapLevel','autoLevel','prestiges','mana','taps','last'])if(Number.isFinite(raw[k])&&raw[k]>=0)s[k]=raw[k];
  if(typeof raw.loginRewardDay==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.loginRewardDay))s.loginRewardDay=raw.loginRewardDay;
+ if(typeof raw.attendanceDay==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw.attendanceDay))s.attendanceDay=raw.attendanceDay;
+ if(Number.isSafeInteger(raw.attendanceCount)&&raw.attendanceCount>=0)s.attendanceCount=raw.attendanceCount;
  if(Array.isArray(raw.friends))s.friends=s.friends.map((_,i)=>Number.isFinite(raw.friends[i])?Math.max(0,Math.floor(raw.friends[i])):0);
  for(const k of ['gifts','clubs','places','power','relics'])if(Array.isArray(raw[k]))s[k]=[...new Set(raw[k].filter(x=>Number.isInteger(x)&&x>=0&&x<({gifts:17,clubs:15,places:10,power:7,relics:5}[k])))];
  for(const k of ['clubs','places','power']){const src=raw.assetBoughtAt?.[k];for(const i of s[k])s.assetBoughtAt[k][i]=(src&&Number.isFinite(src[i])&&src[i]>0)?src[i]:(Number.isFinite(raw.last)?raw.last:Date.now());}
@@ -134,10 +136,41 @@ const giftTapBonus=()=>s.gifts.reduce((m,i)=>m+giftBonuses[i]/100,1);
 const permanent=()=>1+s.prestiges*.1;
 const tapGain=()=>safe(Math.floor(baseTap()*friendTapBonus()*giftTapBonus()*bonusRelic('tap')*permanent()));
 const BONUS_CYCLE=180000,BONUS_DURATION=10000;
-let bonusStart=Date.now();
-const bonusActive=()=>Date.now()-bonusStart<BONUS_DURATION;
+let bonusEndAt=0,bonusNextAt=Date.now()+BONUS_CYCLE,manualBonus=false;
+let adminAllowed=false,adminTestOriginal=null,adminTestRanking=null;
+const bonusActive=()=>manualBonus||Date.now()<bonusEndAt;
+const adminUnlimited=()=>adminAllowed&&adminTestOriginal!==null;
+const canAfford=n=>Number.isFinite(n)&&(adminUnlimited()||s.money>=n);
+const moneyText=()=>adminUnlimited()?'∞':fmt(s.money);
+function resetBonusClock(){manualBonus=false;bonusEndAt=0;bonusNextAt=Date.now()+BONUS_CYCLE;updateBonusUI()}
+function tickBonus(now){if(!manualBonus&&now>=bonusNextAt){bonusEndAt=now+BONUS_DURATION;bonusNextAt=bonusEndAt+BONUS_CYCLE;msg('보너스 타임! 10초간 터치 수익 1.5배!')}}
+function updateAdminUI(){
+ $('adminControls').hidden=!adminAllowed;
+ $('adminInfinite').textContent=adminUnlimited()?'무한 짬 끄기 · 원래 진행 복원':'무한 짬 켜기 · 테스트';
+ $('adminBonus').textContent=bonusActive()?'보너스 타임 종료':'보너스 타임 시작';
+ $('adminTestStatus').hidden=!adminUnlimited();
+}
+function stopAdminTest(){
+ if(!adminTestOriginal)return;
+ s=adminTestOriginal;adminTestOriginal=null;adminTestRanking=null;streak=0;lastFrame=Date.now();s.last=Date.now();
+}
+function setAdminAllowed(allowed){
+ if(!allowed){stopAdminTest();if(manualBonus)resetBonusClock()}
+ adminAllowed=allowed===true;updateAdminUI();
+}
+function toggleAdminTest(){
+ if(!adminAllowed||!window.pyegupCloud?.ready)return;
+ if(adminUnlimited()){stopAdminTest();save();render();msg('실제 진행 상황으로 복원했습니다');return}
+ save();void window.pyegupCloud?.flushNow?.();adminTestRanking=leaderboardSnapshot();adminTestOriginal=structuredClone(s);render();msg('무한 짬 테스트 모드');
+}
+function toggleAdminBonus(){
+ if(!adminAllowed||!window.pyegupCloud?.ready)return;
+ if(bonusActive()){resetBonusClock();msg('보너스 타임 종료 · 3분 쿨타임 시작')}
+ else{manualBonus=true;bonusEndAt=0;msg('관리자 보너스 타임 시작')}
+ render();
+}
 const bonusTapGain=()=>Math.floor(tapGain()*combo()*(bonusActive()?1.5:1));
-function updateBonusUI(){const active=bonusActive();const badge=$('bonusStatus');if(badge){badge.textContent='보너스 타임! 터치 ×1.5';badge.hidden=!active;badge.classList.toggle('active',active)}const portrait=$('bonusPortrait');const main=$('tap')?.querySelector('img');if(main&&portrait){if(!main.dataset.normalSrc)main.dataset.normalSrc=main.getAttribute('src');const desired=active?portrait.getAttribute('src'):main.dataset.normalSrc;if(main.getAttribute('src')!==desired)main.setAttribute('src',desired);portrait.hidden=true;}const play=$('play');if(play)play.classList.toggle('bonus-active',active);const tap=$('tap');if(tap){let fx=tap.querySelector('.bonus-flames');if(active&&!fx){fx=document.createElement('span');fx.className='bonus-flames';fx.setAttribute('aria-hidden','true');for(let i=0;i<18;i++){const p=document.createElement('i');p.style.setProperty('--x',(5+Math.random()*90)+'%');p.style.setProperty('--dx',(Math.random()*50-25)+'px');p.style.setProperty('--delay',(-Math.random()*1.5)+'s');p.style.setProperty('--duration',(0.7+Math.random()*.8)+'s');p.style.setProperty('--size',(4+Math.random()*8)+'px');fx.append(p)}tap.append(fx)}else if(!active&&fx)fx.remove();}}
+function updateBonusUI(){const active=bonusActive();const badge=$('bonusStatus');if(badge){const seconds=Math.max(0,Math.ceil((bonusNextAt-Date.now())/1000));badge.textContent=active?'보너스 타임! 터치 ×1.5':'다음 보너스 '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');badge.hidden=false;badge.classList.toggle('active',active)}const portrait=$('bonusPortrait');const main=$('tap')?.querySelector('img');if(main&&portrait){if(!main.dataset.normalSrc)main.dataset.normalSrc=main.getAttribute('src');const desired=active?portrait.getAttribute('src'):main.dataset.normalSrc;if(main.getAttribute('src')!==desired)main.setAttribute('src',desired);portrait.hidden=true;}const play=$('play');if(play)play.classList.toggle('bonus-active',active);const tap=$('tap');if(tap){let fx=tap.querySelector('.bonus-flames');if(active&&!fx){fx=document.createElement('span');fx.className='bonus-flames';fx.setAttribute('aria-hidden','true');for(let i=0;i<18;i++){const p=document.createElement('i');p.style.setProperty('--x',(5+Math.random()*90)+'%');p.style.setProperty('--dx',(Math.random()*50-25)+'px');p.style.setProperty('--delay',(-Math.random()*1.5)+'s');p.style.setProperty('--duration',(0.7+Math.random()*.8)+'s');p.style.setProperty('--size',(4+Math.random()*8)+'px');fx.append(p)}tap.append(fx)}else if(!active&&fx)fx.remove();}}
 
 const friendIncome=()=>s.friends.reduce((m,l,i)=>m+(l?friendPrices[i]/100*Math.pow(1.12,l-1)*l:0),0);
 const autoGain=()=>safe(Math.floor(friendIncome()*bonusRelic('auto')*permanent()));
@@ -192,6 +225,7 @@ function worthAt(time=Date.now()){
  return safe(s.money+zones+collect+gifts+ownedValue('clubs',clubPrices)+ownedValue('places',placePrices)+ownedValue('power',powerPrices));
 }
 function leaderboardSnapshot(){
+ if(adminTestRanking)return {...adminTestRanking};
  const now=Date.now();
  let rate=0;
  for(const [group,prices] of [['zones',zonePrices],['collect',collectiblePrices]]){
@@ -295,41 +329,41 @@ const COMBO_LIMITS=[0,80,280,550,820];
 const combo=()=>streak>=820?1.5:streak>=550?1.4:streak>=280?1.3:streak>=80?1.2:1;
 function updateComboUI(){const tier=streak>=820?4:streak>=550?3:streak>=280?2:streak>=80?1:0;const low=COMBO_LIMITS[tier],high=COMBO_LIMITS[Math.min(4,tier+1)];const progress=tier===4?100:Math.max(0,Math.min(100,(streak-low)/(high-low)*100));$('comboTag').textContent='콤보 ×'+combo().toFixed(1);$('comboFill').style.width=progress+'%';$('comboNext').textContent=tier===4?'최대 콤보':'다음 ×'+(1.2+tier*.1).toFixed(1);}
 function earn(n){if(!Number.isFinite(n)||n<=0)return;s.money=safe(s.money+n);s.total=safe(s.total+n);s.runEarned=safe(s.runEarned+n)}
-function spend(n){if(!Number.isFinite(n)||s.money<n)return false;s.money=Math.max(0,s.money-n);return true}
+function spend(n){if(!canAfford(n))return false;if(!adminUnlimited())s.money=Math.max(0,s.money-n);return true}
 function msg(t){$('message').textContent=t}
-function save(){updateRecords();s.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(s));if(window.pyegupCloud?.ready)window.pyegupCloud.queueSave(structuredClone(s));msg('저장 완료')}catch{msg('저장 공간 부족: 내보내기를 이용하세요')}}
+function save(){updateRecords();s.last=Date.now();if(adminUnlimited())return;try{localStorage.setItem(KEY,JSON.stringify(s));if(window.pyegupCloud?.ready)window.pyegupCloud.queueSave(structuredClone(s));msg('저장 완료')}catch{msg('저장 공간 부족: 내보내기를 이용하세요')}}
 function countOwned(k){return k==='friends'?s.friends.filter(x=>x>0).length:k==='zones'||k==='collect'?Object.keys(s[k]).length:(s[k]?.length||0)}
 function addItem(name,description,buttonText,onClick,disabled=false,imageSrc=null){const row=document.createElement('div');row.className='item';const info=document.createElement('div');info.className='iteminfo';const title=document.createElement('strong');title.textContent=name;const p=document.createElement('p');p.textContent=description;info.append(title,p);if(imageSrc){const photo=document.createElement('span');photo.className='friend-photo';if(imageSrc==='locked'){photo.classList.add('friend-locked');photo.textContent='?';photo.setAttribute('aria-label','미해금 친구');}else if(imageSrc===13){photo.style.backgroundImage="url('assets/characters/cha-jihoon.jpg?v=1')";photo.style.backgroundSize='contain';photo.style.backgroundPosition='center'}else{photo.style.backgroundPosition=`${((imageSrc-1)%4)*100/3}% ${Math.floor((imageSrc-1)/4)*25}%`;}photo.setAttribute('role','img');if(imageSrc!=='locked'){photo.setAttribute('aria-label',friendNames[imageSrc-1]+' 사진');row.append(photo);loadFriendPortrait(imageSrc-1,photo)}else row.append(photo)}const b=document.createElement('button');b.textContent=buttonText;b.disabled=disabled;b.addEventListener('click',onClick);row.append(info,b);$('items').append(row)}
 function actionBuy(price,callback,label){if(!spend(price)){msg('짬이 부족합니다');return}callback();msg(label+' 완료!');save();render()}
 function drawItems(){const el=$('items');el.replaceChildren();updateRecords();$('panelTitle').textContent=titles[tab][0];$('panelSub').textContent=titles[tab][1];$('panelCount').textContent=['growth','prestige','story','achievements','encyclopedia','ranking'].includes(tab)?'':countOwned(tab)+' / '+({friends:17,zones:7,collect:7,gifts:17,clubs:15,places:10,power:7,relics:5}[tab]||0);
  if(tab==='story'){displayStory(el)}else if(tab==='achievements'){displayAchievements(el)}else if(tab==='encyclopedia'){displayCatalog(el)}else if(tab==='ranking'){showLeaderboard(el)}else if(tab==='growth'){
- addItem('정신 차리기 · Lv.'+level(),'강화할 때마다 정신 차리기 레벨 +1 · 터치 기본 수익 '+fmt(baseTap())+' 짬','강화 '+fmt(tapCost()),()=>actionBuy(tapCost(),()=>s.tapLevel++,'정신 차리기'),s.money<tapCost());
+ addItem('정신 차리기 · Lv.'+level(),'강화할 때마다 정신 차리기 레벨 +1 · 터치 기본 수익 '+fmt(baseTap())+' 짬','강화 '+fmt(tapCost()),()=>actionBuy(tapCost(),()=>s.tapLevel++,'정신 차리기'),!canAfford(tapCost()));
 
- }else if(tab==='friends')friendNames.forEach((name,i)=>{const l=s.friends[i],unlocked=i===0||s.friends[i-1]>=10,price=friendCost(i);addItem(unlocked?(i+1)+'. '+name+' · Lv.'+l:(i+1)+'. ???',unlocked?`자동 수익 · Lv.20 터치 +${friendBonuses[i]}% · Lv.30 선물 해금`:'앞 친구 Lv.10 필요',unlocked?(l>0?'레벨업 ':'영입 ')+fmt(price):'🔒 미해금',()=>actionBuy(price,()=>s.friends[i]++,'친구 강화'),!unlocked||s.money<price,unlocked?friendImages[i]:'locked')});
- else if(tab==='zones')zoneNames.forEach((name,i)=>{const owned=s.zones[i],value=owned?zonePrices[i]+zonePrices[i]*ASSET_RATE_PER_SECOND*Math.max(0,(Date.now()-owned)/1000):0;addItem(name,owned?'현재 매각 가치 '+fmt(value)+' 짬 · 초당 +'+fmt(zonePrices[i]*ASSET_RATE_PER_SECOND):'구매가 '+fmt(zonePrices[i])+' 짬 · 초당 가치 +'+fmt(zonePrices[i]*ASSET_RATE_PER_SECOND),owned?'매각 '+fmt(value):'구매 '+fmt(zonePrices[i]),()=>{if(owned){earn(value);s.stats.sales++;delete s.zones[i];msg(name+' 매각 완료');save();render()}else actionBuy(zonePrices[i],()=>s.zones[i]=Date.now(),name+' 구매')},!owned&&s.money<zonePrices[i])});
- else if(tab==='collect')collectibleNames.forEach((name,i)=>{const owned=s.collect[i],value=owned?collectiblePrices[i]*(1+Math.max(0,(Date.now()-owned)/1000)*ASSET_RATE_PER_SECOND):0;addItem(name,owned?'매각 가치 '+fmt(value)+' 짬 · 초당 +'+fmt(collectiblePrices[i]*ASSET_RATE_PER_SECOND):'구매가 '+fmt(collectiblePrices[i])+' 짬 · 초당 가치 +'+fmt(collectiblePrices[i]*ASSET_RATE_PER_SECOND),owned?'매각 '+fmt(value):'구매 '+fmt(collectiblePrices[i]),()=>{if(owned){earn(value);s.stats.sales++;delete s.collect[i];msg(name+' 매각 완료');save();render()}else actionBuy(collectiblePrices[i],()=>s.collect[i]=Date.now(),name+' 구매')},!owned&&s.money<collectiblePrices[i])});
- else if(tab==='gifts')giftNames.forEach((name,i)=>{const owned=s.gifts.includes(i),unlock=s.friends[i]>=30;addItem(unlock?friendNames[i]+' · '+name:(i+1)+'. ???',unlock?`터치 보너스 +${giftBonuses[i]}%`:'??? · 해당 친구 Lv.30 달성 시 공개',!unlock?'???':owned?'보유 중':'구매 '+fmt(giftPrices[i]),()=>actionBuy(giftPrices[i],()=>s.gifts.push(i),name+' 획득'),owned||!unlock||s.money<giftPrices[i])});
+ }else if(tab==='friends')friendNames.forEach((name,i)=>{const l=s.friends[i],unlocked=i===0||s.friends[i-1]>=10,price=friendCost(i);addItem(unlocked?(i+1)+'. '+name+' · Lv.'+l:(i+1)+'. ???',unlocked?`자동 수익 · Lv.20 터치 +${friendBonuses[i]}% · Lv.30 선물 해금`:'앞 친구 Lv.10 필요',unlocked?(l>0?'레벨업 ':'영입 ')+fmt(price):'🔒 미해금',()=>actionBuy(price,()=>s.friends[i]++,'친구 강화'),!unlocked||!canAfford(price),unlocked?friendImages[i]:'locked')});
+ else if(tab==='zones')zoneNames.forEach((name,i)=>{const owned=s.zones[i],value=owned?zonePrices[i]+zonePrices[i]*ASSET_RATE_PER_SECOND*Math.max(0,(Date.now()-owned)/1000):0;addItem(name,owned?'현재 매각 가치 '+fmt(value)+' 짬 · 초당 +'+fmt(zonePrices[i]*ASSET_RATE_PER_SECOND):'구매가 '+fmt(zonePrices[i])+' 짬 · 초당 가치 +'+fmt(zonePrices[i]*ASSET_RATE_PER_SECOND),owned?'매각 '+fmt(value):'구매 '+fmt(zonePrices[i]),()=>{if(owned){earn(value);s.stats.sales++;delete s.zones[i];msg(name+' 매각 완료');save();render()}else actionBuy(zonePrices[i],()=>s.zones[i]=Date.now(),name+' 구매')},!owned&&!canAfford(zonePrices[i]))});
+ else if(tab==='collect')collectibleNames.forEach((name,i)=>{const owned=s.collect[i],value=owned?collectiblePrices[i]*(1+Math.max(0,(Date.now()-owned)/1000)*ASSET_RATE_PER_SECOND):0;addItem(name,owned?'매각 가치 '+fmt(value)+' 짬 · 초당 +'+fmt(collectiblePrices[i]*ASSET_RATE_PER_SECOND):'구매가 '+fmt(collectiblePrices[i])+' 짬 · 초당 가치 +'+fmt(collectiblePrices[i]*ASSET_RATE_PER_SECOND),owned?'매각 '+fmt(value):'구매 '+fmt(collectiblePrices[i]),()=>{if(owned){earn(value);s.stats.sales++;delete s.collect[i];msg(name+' 매각 완료');save();render()}else actionBuy(collectiblePrices[i],()=>s.collect[i]=Date.now(),name+' 구매')},!owned&&!canAfford(collectiblePrices[i]))});
+ else if(tab==='gifts')giftNames.forEach((name,i)=>{const owned=s.gifts.includes(i),unlock=s.friends[i]>=30;addItem(unlock?friendNames[i]+' · '+name:(i+1)+'. ???',unlock?`터치 보너스 +${giftBonuses[i]}%`:'??? · 해당 친구 Lv.30 달성 시 공개',!unlock?'???':owned?'보유 중':'구매 '+fmt(giftPrices[i]),()=>actionBuy(giftPrices[i],()=>s.gifts.push(i),name+' 획득'),owned||!unlock||!canAfford(giftPrices[i]))});
  else if(tab==='clubs'||tab==='places'||tab==='power'){
  const names=tab==='clubs'?clubNames:tab==='places'?placeNames:powerNames,prices=tab==='clubs'?clubPrices:tab==='places'?placePrices:powerPrices;
  names.forEach((name,i)=>{const owned=s[tab].includes(i),price=prices[i],value=owned?assetValue(tab,i,price):price,rate=price*ASSET_RATE_PER_SECOND;
  addItem(name,owned?'현재 판매 가치 '+fmt(value)+' 짬 · 초당 가치 +'+fmt(rate):'정가 '+fmt(price)+' 짬 · 초당 가치 +'+fmt(rate),owned?'판매 '+fmt(value):'구매 '+fmt(price),()=>{
  if(owned){earn(assetValue(tab,i,price));s.stats.sales++;s[tab]=s[tab].filter(x=>x!==i);delete s.assetBoughtAt[tab][i];msg(name+' 판매 완료');save();render()}
  else actionBuy(price,()=>{s[tab].push(i);s.assetBoughtAt[tab][i]=Date.now()},name+' 구매');
- },!owned&&s.money<price);
+ },!owned&&!canAfford(price));
  });
  }else if(tab==='relics'){
  const p=document.createElement('p');p.className='note';p.textContent='유물 항아리 · 마나 '+fmt(s.mana)+'개. 터치 5,000회마다 마나 1개 획득. 유물 10종 중 세부 수치가 확인된 5종만 구현되어 있습니다. ';el.append(p);
  const b=document.createElement('button');b.className='bigbutton';b.textContent='유물 항아리 1회 뽑기 · 마나 3개';b.disabled=s.mana<3;b.onclick=()=>drawRelic(3,1);el.append(b);
  const b2=document.createElement('button');b2.className='bigbutton';b2.style.marginTop='8px';b2.textContent='유물 항아리 11회 뽑기 · 마나 30개';b2.disabled=s.mana<30;b2.onclick=()=>drawRelic(30,11);el.append(b2);
- relics.forEach((r,i)=>{const owned=s.relics.includes(i);addItem(r.name,`${r.type==='tap'?'터치':r.type==='auto'?'자동':'전체'} 수익 +${Math.round(r.bonus*100)}%`,owned?'보유 중':'구매 '+fmt(r.price),()=>actionBuy(r.price,()=>s.relics.push(i),r.name+' 획득'),owned||s.money<r.price)});
+ relics.forEach((r,i)=>{const owned=s.relics.includes(i);addItem(r.name,`${r.type==='tap'?'터치':r.type==='auto'?'자동':'전체'} 수익 +${Math.round(r.bonus*100)}%`,owned?'보유 중':'구매 '+fmt(r.price),()=>actionBuy(r.price,()=>s.relics.push(i),r.name+' 획득'),owned||!canAfford(r.price))});
  }else if(tab==='prestige'){
  const can=level()>=300;const p=document.createElement('p');p.className='note';p.textContent=`현재 레벨 ${fmt(level())} · 재입학 ${s.prestiges}회 · 영구 수익 배율 ×${permanent().toFixed(1)}. 레벨 300부터 재입학할 수 있습니다. 재입학하면 짬, 친구, 구매한 콘텐츠, 일반 강화가 초기화되고 영구 수익 +10%를 얻습니다. 재입학 보너스 수치는 임시 설정입니다.`;el.append(p);
- const b=document.createElement('button');b.className='bigbutton';b.textContent=can?'재입학하기 · 영구 수익 +10%':'레벨 300에 해금';b.disabled=!can;b.onclick=()=>{if(!confirm('재입학하면 현재 짬과 구매 콘텐츠가 초기화됩니다. 계속할까요?'))return;const next=initial();next.total=s.total;next.prestiges=s.prestiges+1;next.mana=s.mana;next.loginRewardDay=s.loginRewardDay;next.history=structuredClone(s.history);next.stats=structuredClone(s.stats);next.storyRead=[...s.storyRead];next.storyShown=[...s.storyShown];next.achievements=[...s.achievements];s=next;streak=0;save();render()};el.append(b);
+ const b=document.createElement('button');b.className='bigbutton';b.textContent=can?'재입학하기 · 영구 수익 +10%':'레벨 300에 해금';b.disabled=!can;b.onclick=()=>{if(!confirm('재입학하면 현재 짬과 구매 콘텐츠가 초기화됩니다. 계속할까요?'))return;const next=initial();next.total=s.total;next.prestiges=s.prestiges+1;next.mana=s.mana;next.loginRewardDay=s.loginRewardDay;next.attendanceDay=s.attendanceDay;next.attendanceCount=s.attendanceCount;next.history=structuredClone(s.history);next.stats=structuredClone(s.stats);next.storyRead=[...s.storyRead];next.storyShown=[...s.storyShown];next.achievements=[...s.achievements];s=next;streak=0;save();render()};el.append(b);
  }
 }
 function drawRelic(cost,n){if(s.mana<cost)return;s.mana-=cost;const got=[];for(let j=0;j<n;j++){const i=Math.floor(Math.random()*relics.length);if(!s.relics.includes(i)){s.relics.push(i);got.push(relics[i].name)}}msg(got.length?'유물 획득: '+got.join(', '):'이미 보유한 유물만 나왔습니다');save();render()}
-function render(){updateBonusUI();updateRecords();renderDormFriends();const now=Date.now();$('money').textContent=fmt(s.money);$('income').textContent=fmt(autoGain());$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());$('prestigeTag').textContent='재입학 '+s.prestiges+'회';updateComboUI();drawItems();renderAt=now}
-function tap(ev){const now=Date.now();streak=Math.min(820,streak+1);lastTap=now;s.taps++;s.stats.lifetimeTaps++;s.stats.peakCombo=Math.max(s.stats.peakCombo,streak);if(s.taps%5000===0){s.mana++;msg('터치 5,000회 달성! 마나 1개 획득!')}if(s.stats.lifetimeTaps%3000===0){const available=relics.map((_,i)=>i).filter(i=>!s.relics.includes(i));if(available.length){const i=available[Math.floor(Math.random()*available.length)];s.relics.push(i);msg('터치 3,000회 보상! 유물 획득: '+relics[i].name)}else{msg('터치 3,000회 달성! 모든 유물을 이미 보유하고 있습니다')}save()}const value=bonusTapGain();earn(value);$('money').textContent=fmt(s.money);$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());updateComboUI();const f=document.createElement('span');f.className='float';const label=document.createElement('span');label.className='floatJam';label.textContent='짬';const logo=document.createElement('img');logo.className='floatLogo';logo.src='assets/logo.svg?v=handwritten-20261116';logo.alt='';label.prepend(logo);const amount=document.createElement('span');amount.className='floatAmount';amount.textContent='+'+fmt(value);f.append(label,amount);const scene=$('play').getBoundingClientRect();const px=ev&&Number.isFinite(ev.clientX)?ev.clientX-scene.left:scene.width/2;const py=ev&&Number.isFinite(ev.clientY)?ev.clientY-scene.top:scene.height*.4;f.style.left=Math.max(18,Math.min(scene.width-18,px))+'px';f.style.top=Math.max(20,Math.min(scene.height-20,py))+'px';f.style.setProperty('--dx',(Math.random()*38-19)+'px');$('play').append(f);setTimeout(()=>f.remove(),850);if(now-renderAt>600)render()}
+function render(){updateBonusUI();updateAdminUI();updateRecords();renderDormFriends();const now=Date.now();$('money').textContent=moneyText();$('income').textContent=fmt(autoGain());$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());$('prestigeTag').textContent='재입학 '+s.prestiges+'회';updateComboUI();drawItems();renderAt=now}
+function tap(ev){const now=Date.now();streak=Math.min(820,streak+1);lastTap=now;s.taps++;s.stats.lifetimeTaps++;s.stats.peakCombo=Math.max(s.stats.peakCombo,streak);if(s.taps%5000===0){s.mana++;msg('터치 5,000회 달성! 마나 1개 획득!')}if(s.stats.lifetimeTaps%3000===0){const available=relics.map((_,i)=>i).filter(i=>!s.relics.includes(i));if(available.length){const i=available[Math.floor(Math.random()*available.length)];s.relics.push(i);msg('터치 3,000회 보상! 유물 획득: '+relics[i].name)}else{msg('터치 3,000회 달성! 모든 유물을 이미 보유하고 있습니다')}save()}const value=bonusTapGain();earn(value);$('money').textContent=moneyText();$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());updateComboUI();const f=document.createElement('span');f.className='float';const label=document.createElement('span');label.className='floatJam';label.textContent='짬';const logo=document.createElement('img');logo.className='floatLogo';logo.src='assets/logo.svg?v=handwritten-20261116';logo.alt='';label.prepend(logo);const amount=document.createElement('span');amount.className='floatAmount';amount.textContent='+'+fmt(value);f.append(label,amount);const scene=$('play').getBoundingClientRect();const px=ev&&Number.isFinite(ev.clientX)?ev.clientX-scene.left:scene.width/2;const py=ev&&Number.isFinite(ev.clientY)?ev.clientY-scene.top:scene.height*.4;f.style.left=Math.max(18,Math.min(scene.width-18,px))+'px';f.style.top=Math.max(20,Math.min(scene.height-20,py))+'px';f.style.setProperty('--dx',(Math.random()*38-19)+'px');$('play').append(f);setTimeout(()=>f.remove(),850);if(now-renderAt>600)render()}
 // Prevent mobile browsers (including Safari) from zooming on repeated game taps.
 // The game already handles taps on pointerdown, so cancelling a rapid touchend
 // only suppresses the browser's double-tap gesture, not game scoring.
@@ -367,30 +401,47 @@ $('shareBtn').onclick=async()=>{
   else{window.prompt('게임 링크를 복사하세요',url);}
  }catch(e){if(e?.name!=='AbortError')msg('공유할 수 없습니다. 링크를 복사해 주세요.')}
 };
-$('settingsBtn').onclick=()=>$('settings').showModal();
+$('settingsBtn').onclick=()=>{updateAdminUI();$('settings').showModal()};
+$('adminInfinite').onclick=toggleAdminTest;$('adminBonus').onclick=toggleAdminBonus;
+$('tap').querySelector('img').onerror=function(){const original=this.dataset.normalSrc||'assets/characters/main.png';if(this.getAttribute('src')!==original)this.setAttribute('src',original);};
 $('storyClose').onclick=()=>{storyPage=null;renderStoryViewer()};
 $('storySkip').onclick=()=>{storyPage=null;save();renderStoryViewer()};
 $('storyPrev').onclick=()=>{if(storyPage&&storyPage.scene>0){storyPage.scene--;renderStoryViewer()}};
 $('storyNext').onclick=()=>{if(!storyPage)return;const idx=storyPage.chapter;if(storyPage.scene<storyChapters[idx].scenes.length-1){storyPage.scene++;renderStoryViewer()}else{if(!s.storyRead.includes(idx))s.storyRead.push(idx);storyPage=null;save();render();renderStoryViewer()}};
-$('resetBtn').onclick=()=>{if(!confirm('모든 게임 진행 상황을 초기화할까요?'))return;localStorage.removeItem(KEY);localStorage.removeItem(OLD);const rewardDay=s.loginRewardDay;s=initial();s.loginRewardDay=rewardDay;$('settings').close();render();msg('게임을 초기화했습니다')};
+$('resetBtn').onclick=()=>{if(!confirm('모든 게임 진행 상황을 초기화할까요?'))return;if(!adminUnlimited()){localStorage.removeItem(KEY);localStorage.removeItem(OLD)}const rewardDay=s.loginRewardDay,attendanceDay=s.attendanceDay,attendanceCount=s.attendanceCount;s=initial();s.loginRewardDay=rewardDay;s.attendanceDay=attendanceDay;s.attendanceCount=attendanceCount;$('settings').close();render();msg('게임을 초기화했습니다')};
 /* Free daily login reward. Korea Standard Time is used for the account's day. */
-let loginRewardPending=false,loginRewardRound=null;
+let loginRewardPending=false,loginRewardRound=null,attendanceMessage='';
 const loginRewardDate=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+const ATTENDANCE_REWARDS=[['마나 1개',1,0],['10분치 자동 수익',0,600],['마나 3개',3,0],['30분치 자동 수익',0,1800],['마나 5개',5,0],['1시간치 자동 수익',0,3600],['마나 10개',10,0]];
+function grantAttendance(){
+ const day=loginRewardDate();if(s.attendanceDay>=day)return false;
+ const reward=ATTENDANCE_REWARDS[s.attendanceCount%7];s.attendanceCount++;s.attendanceDay=day;
+ if(reward[1]){s.mana+=reward[1];attendanceMessage='오늘 출석 보상: 마나 '+reward[1]+'개';}
+ else{const amount=safe(Math.floor(autoGain()*reward[2]));earn(amount);attendanceMessage='오늘 출석 보상: +'+fmt(amount)+' 짬';}
+ save();void window.pyegupCloud?.flushNow?.();return true;
+}
+function renderAttendance(){
+ const grid=$('attendanceGrid'),count=s.attendanceCount,completed=count?((count-1)%7)+1:0;grid.replaceChildren();
+ ATTENDANCE_REWARDS.forEach((reward,i)=>{const tile=document.createElement('div');tile.className='attendance-tile'+(i<completed?' attended':'')+(i===completed-1?' today':'');const title=document.createElement('b');title.textContent=(i+1)+'일차'+(i<completed?' ✓':'');const desc=document.createElement('span');desc.textContent=reward[0];tile.append(title,desc);grid.append(tile)});
+ $('attendanceResult').textContent=attendanceMessage||('누적 출석 '+count+'회');
+}
 function hideLoginReward(){
- loginRewardPending=false;loginRewardRound=null;$('loginReward').hidden=true;
+ loginRewardPending=false;loginRewardRound=null;attendanceMessage='';$('loginReward').hidden=true;
 }
 function offerLoginReward(){
- if(!window.pyegupCloud?.ready||s.loginRewardDay>=loginRewardDate())return;
+ if(!window.pyegupCloud?.ready)return;
+ const newAttendance=grantAttendance();if(!newAttendance&&s.loginRewardDay>=loginRewardDate())return;
  loginRewardPending=true;showLoginReward();
 }
 function showLoginReward(){
  if(!loginRewardPending||!window.pyegupCloud?.ready||!$('offlineReward').hidden)return;
  const day=loginRewardDate();
- if(s.loginRewardDay>=day){hideLoginReward();return}
  if(!$('loginReward').hidden)return;
- loginRewardRound={day,winner:Math.floor(Math.random()*3),chosen:false};
- $('loginRewardResult').textContent='한 장을 선택하세요. 한 곳에 마나 3개가 들어 있습니다.';
- $('loginRewardClose').hidden=true;
+ renderAttendance();const canChoose=s.loginRewardDay<day;
+ loginRewardRound=canChoose?{day,winner:Math.floor(Math.random()*3),chosen:false}:null;
+ $('loginRewardOptions').hidden=!canChoose;
+ $('loginRewardResult').textContent=canChoose?'한 장을 선택하세요. 한 곳에 마나 3개가 들어 있습니다.':'오늘 출석 보상이 지급되었습니다.';
+ $('loginRewardClose').hidden=canChoose;
  document.querySelectorAll('[data-login-card]').forEach(b=>{b.disabled=false;b.classList.remove('reward-win','reward-chosen');b.querySelector('strong').textContent='?'});
  $('loginReward').hidden=false;
 }
@@ -418,19 +469,19 @@ $('offlineClose').onclick=()=>{$('offlineReward').hidden=true;showLoginReward()}
 function collectOfflineReward(seconds){
  const gained=Math.floor(autoGain()*seconds*OFFLINE);
  if(gained>0)earn(gained);
- showOfflineReward(gained,seconds);
+ if(gained>0)showOfflineReward(gained,seconds);
  return gained;
 }
 let hiddenSince=document.hidden?Date.now():null;
-lastFrame=Date.now();setInterval(()=>{const now=Date.now(),dt=Math.min(5,(now-lastFrame)/1000);lastFrame=now;if(document.hidden)return;if(now-bonusStart>=BONUS_CYCLE){bonusStart=now;msg('보너스 타임! 10초간 터치 수익 1.5배!')}updateBonusUI();if(lastTap&&now-lastTap>650&&streak>0){streak=Math.max(0,streak-24*dt);updateComboUI();$('tapIncome').textContent=fmt(bonusTapGain())}earn(autoGain()*dt);if(now-renderAt>950){render();maybeOpenStory()}},200);
-setInterval(()=>{if(!document.hidden)save()},15000);document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hiddenSince=Date.now()}else{const now=Date.now(),away=Math.max(0,(now-(hiddenSince??s.last))/1000);if(away>5)collectOfflineReward(away);hiddenSince=null;lastFrame=now;render();save()}});window.addEventListener('pagehide',save);bonusStart=Date.now()-BONUS_DURATION;render();markPreviouslyUnlockedStories();save();
+lastFrame=Date.now();setInterval(()=>{const now=Date.now(),dt=Math.min(5,(now-lastFrame)/1000);lastFrame=now;if(document.hidden)return;tickBonus(now);updateBonusUI();if(lastTap&&now-lastTap>650&&streak>0){streak=Math.max(0,streak-24*dt);updateComboUI();$('tapIncome').textContent=fmt(bonusTapGain())}earn(autoGain()*dt);if(now-renderAt>950){render();maybeOpenStory()}},200);
+setInterval(()=>{if(!document.hidden)save()},15000);document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hiddenSince=Date.now()}else{const now=Date.now(),away=Math.max(0,(now-(hiddenSince??s.last))/1000);if(away>5)collectOfflineReward(away);hiddenSince=null;lastFrame=now;render();save()}});window.addEventListener('pagehide',save);resetBonusClock();render();markPreviouslyUnlockedStories();save();
 
 /* Account bridge: Firebase authentication and cloud sync are initialized separately. */
 window.pyegupAccount={
  getLocal:()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}},
- loadCloud:(data,preserveRewardDay=false)=>{if(!data||typeof data!=='object')return;const previousRewardDay=s.loginRewardDay;localStorage.setItem(KEY,JSON.stringify(data));s=load();if(preserveRewardDay)s.loginRewardDay=previousRewardDay;const away=Math.max(0,Math.min(MAX_AWAY,(Date.now()-s.last)/1000));collectOfflineReward(away);s.last=Date.now();streak=0;lastFrame=Date.now();bonusStart=Date.now();render();markPreviouslyUnlockedStories();window.pyegupCloud?.queueSave?.(structuredClone(s))},
- resetForAccount:()=>{hideLoginReward();$('offlineReward').hidden=true;bonusStart=Date.now();s=initial();markPreviouslyUnlockedStories();streak=0;lastFrame=Date.now();render()},
- snapshot:()=>structuredClone(s),
- offerLoginReward,hideLoginReward,
+ loadCloud:(data,preserveRewardDay=false)=>{if(!data||typeof data!=='object')return;stopAdminTest();const previousRewardDay=s.loginRewardDay,previousAttendanceDay=s.attendanceDay,previousAttendanceCount=s.attendanceCount;localStorage.setItem(KEY,JSON.stringify(data));s=load();if(preserveRewardDay){s.loginRewardDay=previousRewardDay;s.attendanceDay=previousAttendanceDay;s.attendanceCount=previousAttendanceCount;}const away=Math.max(0,Math.min(MAX_AWAY,(Date.now()-s.last)/1000));collectOfflineReward(away);s.last=Date.now();streak=0;lastFrame=Date.now();resetBonusClock();render();markPreviouslyUnlockedStories();window.pyegupCloud?.queueSave?.(structuredClone(s))},
+ resetForAccount:()=>{hideLoginReward();setAdminAllowed(false);$('offlineReward').hidden=true;resetBonusClock();s=initial();markPreviouslyUnlockedStories();streak=0;lastFrame=Date.now();render()},
+ snapshot:()=>structuredClone(adminTestOriginal||s),
+ offerLoginReward,hideLoginReward,setAdminAllowed,
  saveNow:()=>save()
 };

@@ -537,7 +537,7 @@ function showLoginReward(){
  $('loginRewardOptions').hidden=!canChoose;
  $('loginRewardResult').textContent=canChoose?'변기 하나를 선택하세요. 황금 똥을 찾으면 마나 3개!':'오늘 출석 보상이 지급되었습니다.';
  $('loginRewardClose').hidden=canChoose;
- document.querySelectorAll('[data-login-card]').forEach((b,i)=>{b.disabled=false;b.classList.remove('reward-win','reward-chosen');b.querySelector('.poop-glyph').hidden=true;b.querySelector('strong').textContent=(i+1)+'번';b.setAttribute('aria-label',(i+1)+'번 변기')});
+ document.querySelectorAll('[data-login-card]').forEach((b,i)=>{b.disabled=false;b.classList.remove('reward-win','reward-chosen','reward-revealed');b.querySelector('strong').textContent=(i+1)+'번';b.setAttribute('aria-label',(i+1)+'번 변기')});
  $('loginReward').hidden=false;
 }
 function chooseLoginReward(index){
@@ -548,7 +548,7 @@ function chooseLoginReward(index){
  s.loginRewardDay=round.day;
  if(won)s.mana+=3;
  save();void window.pyegupCloud?.flushNow?.();render();
- document.querySelectorAll('[data-login-card]').forEach((b,i)=>{b.disabled=true;b.classList.toggle('reward-win',i===round.winner);b.classList.toggle('reward-chosen',i===index);b.querySelector('.poop-glyph').hidden=false;b.querySelector('strong').textContent=i===round.winner?'마나 3개':'일반 똥';b.setAttribute('aria-label',(i+1)+'번 변기, '+(i===round.winner?'황금 똥: 마나 3개':'일반 똥'))});
+ document.querySelectorAll('[data-login-card]').forEach((b,i)=>{b.disabled=true;b.classList.toggle('reward-win',i===round.winner);b.classList.toggle('reward-chosen',i===index);b.classList.add('reward-revealed');b.querySelector('strong').textContent=i===round.winner?'마나 3개':'일반 똥';b.setAttribute('aria-label',(i+1)+'번 변기, '+(i===round.winner?'황금 똥: 마나 3개':'일반 똥'))});
  $('loginRewardResult').textContent=won?'황금 똥 발견! 마나 3개 획득!':'일반 똥을 골랐어요.';
  $('loginRewardClose').hidden=false;$('loginRewardClose').focus();
 }

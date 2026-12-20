@@ -505,3 +505,10 @@ html body .app .play .bonus-portrait,html body .app .play #bonusPortrait{display
 /* Friend layout coordinates are calculated against the scene and central portrait. */
 .dormFriend[hidden]{display:none!important}
 .play .dormFriend{bottom:auto;will-change:transform}
+
+/* Same hand-rendered toilet at three identical camera angles; one sprite sheet avoids flicker. */
+.login-reward-options .toilet-scene{width:100%;height:auto;aspect-ratio:2/3;background-image:url('assets/toilet-reward-sprites.webp?v=20261220');background-repeat:no-repeat;background-size:300% 100%;background-position:0% 50%}
+.login-reward-options button.reward-revealed .toilet-scene{background-position:50% 50%}
+.login-reward-options button.reward-revealed.reward-win .toilet-scene{background-position:100% 50%}
+.login-reward-options .toilet-glyph,.login-reward-options .poop-glyph{display:none!important}
+.login-reward-options button{padding:4px 3px;min-height:0;gap:5px}

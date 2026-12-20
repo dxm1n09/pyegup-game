@@ -445,3 +445,20 @@ html body .app .tabs{gap:0!important;padding:0!important}
 html body .app .tabs button,html body .app .tabs button:nth-child(n){margin:0!important;border-width:1px!important}
 
 .play .bonus-flames{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(100px,32vw,175px);height:150px;pointer-events:none!important;overflow:visible;z-index:5}.bonus-flames i{position:absolute;left:var(--x);bottom:0;width:var(--size);height:calc(var(--size)*1.6);background:linear-gradient(#fff6a0,#ffb000 40%,#f43b00);border-radius:70% 30% 60% 40%;box-shadow:0 0 6px #ff7400;animation:bonusFlameRise var(--duration) var(--delay) infinite linear;pointer-events:none!important}@keyframes bonusFlameRise{0%{transform:translate(0,0) scale(.5);opacity:0}20%{opacity:1}75%{opacity:.8}100%{transform:translate(var(--dx),-150px) scale(.15);opacity:0}}@media(prefers-reduced-motion:reduce){.bonus-flames i{animation:none;opacity:.5}}
+
+/* Daily login reward, matching the existing game palette. */
+.login-reward[hidden],.login-reward button[hidden]{display:none!important}
+.login-reward{position:fixed;inset:0;z-index:99998;display:grid;place-items:center;padding:16px;background:#000a}
+.login-reward-card{width:min(100%,390px);padding:24px 18px;background:#f5e1ba;color:#222;border:3px solid #222;text-align:center}
+.login-reward-card h2{margin:0 0 10px;font-size:23px}
+.login-reward-card p{min-height:45px;margin:0 0 14px;font-size:15px}
+.login-reward-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.login-reward-options button{min-height:116px;padding:8px 3px;background:#eed098;color:#222;border:2px solid #222;cursor:pointer;font:inherit;display:grid;place-items:center;grid-template-rows:1fr auto}
+.login-reward-options strong{font-size:30px;line-height:1.2;word-break:keep-all}
+.login-reward-options span{font-size:13px}
+.login-reward-options button:disabled{cursor:default;background:#d9c7a5}
+.login-reward-options button:disabled strong{font-size:17px}
+.login-reward-options button.reward-win{background:#c8e5b1;color:#243a1d}
+.login-reward-options button.reward-chosen{outline:3px solid #222;outline-offset:2px}
+#loginRewardClose{width:100%;padding:12px;margin-top:18px;border:2px solid #222;background:#ffeb00;color:#111;font:inherit;font-weight:800;cursor:pointer}
+.login-reward-card small{display:block;margin-top:16px;font-size:12px;color:#695a40}

@@ -112,7 +112,7 @@ const storyChapters=[
 ['전설의 조퇴생','한 달 동안 정독실과 강제로 이별하게 되었다.\n\n게임에서 얻은 경험치는 조금이었지만 학교생활에서 얻은 불명예는 엄청났다.\n\n정독실에서 가장 집중력이 좋았던 학생은 결국 정독실에 남지 못했다.']]},
 {level:500,title:'4화. 뎀벨레 사건',scenes:[
 ['새로운 사건','2학년 생활도 어느덧 익숙해졌다.\n\n하지만 평온한 날들은 오래가지 않았다.\n\n이번 사건의 중심에는 우스만 뎀벨레라는 이름이 있었다.\n\n그리고 또다시 문제의 중심에는 주인공이 있었다.'],
-['선을 넘다','처음에는 별일 아니라고 생각했다.\n\n그러나 우스만 뎀벨레를 향한 괴롭힘은 결코 가볍게 넘어갈 일이 아니었다.\n\n상대가 불편함을 느끼는 동안에도 그는 자신의 행동이 얼똥 심각한지 제대로 깨닫지 못했다.'],
+['선을 넘다','처음에는 별일 아니라고 생각했다.\n\n그러나 우스만 뎀벨레를 향한 괴롭힘은 결코 가볍게 넘어갈 일이 아니었다.\n\n상대가 불편함을 느끼는 동안에도 그는 자신의 행동이 얼마나 심각한지 제대로 깨닫지 못했다.'],
 ['학교폭력 신고','결국 사건은 학교폭력 신고로 이어졌다.\n\n상황은 더 이상 친구들끼리 웃고 넘길 수 있는 수준이 아니었다.\n\n주인공은 자신의 행동에 대한 책임을 마주해야 했다.'],
 ['심각해진 분위기','사건이 알려지면서 학교생활의 분위기가 무거워졌다.\n\n이전의 소동과 달리 이번에는 상대방에게 실제로 피해를 준 행동이었다.\n\n주인공은 뒤늦게 자신의 행동을 돌아보기 시작했다.'],
 ['남겨진 기록','2학년의 또 다른 사건이 끝났다.\n\n그에게는 웃어넘길 수 없는 교훈이 남았다.\n\n장난이라고 생각한 행동도 상대에게는 괴롭힘이 될 수 있다는 사실이었다.\n\n폐급의 학교생활은 여전히 순탄하지 않았다.']]},
@@ -142,8 +142,8 @@ const storyChapters=[
 ['THE END...?','515호에서 시작된 3년의 기숙사 생활.\n\n수많은 사고를 거쳐 마침내 도달한 곳은 대학이 아니었다.\n\n바로 다시 고등학교 3학년이었다.\n\n그렇게 학교 역사상 가장 전설적인 폐급이 탄생했다.\n\n축하합니다! 3학년을 다시 시작할 자격을 획득했습니다.']]}
 ];
 
-const titles={growth:['성장','터치 강화와 자동 수익을 키우세요.'],friends:['친구','이전 친구 Lv.10 달성 시 다음 친구 해금'],zones:['학교 구역','구매 후 가치가 초당 상승합니다.'],collect:['수집품','수집품을 모으고 되팔 수 있습니다.'],gifts:['친구들의 선물','해당 친구 Lv.30 달성 시 구매 가능'],clubs:['동아리 지배','구매 후 판매 가치가 초당 상승합니다. 판매 후 정가로 재구매할 수 있습니다.'],places:['학교 주변 시설','보유하는 동안 판매 가치가 상승하며, 판매 후 정가로 재구매합니다.'],power:['학교 권력','보유 시 판매 가치가 초당 상승합니다.'],relics:['유물','확인된 유물 5종만 우선 수록'],prestige:['재입학','레벨을 초기화하고 영구 보너스를 얻습니다.'],story:['스토리','레벨에 따라 이야기가 해금됩니다.'],achievements:['업적','업적마다 똥 1개 지급 · 재입학해도 기록 유지'],encyclopedia:['도감','구매하거나 영입한 모든 종류의 기록입니다.'],ranking:['순위표','보유 짬과 보유 자산의 현재 시세를 합산합니다.']};
-const initial=()=>({money:0,total:0,runEarned:0,tapLevel:0,autoLevel:0,friends:Array(17).fill(0),zones:{},collect:{},gifts:[],clubs:[],places:[],power:[],assetBoughtAt:{clubs:{},places:{},power:{}},relics:[],prestiges:0,mana:0,manaTapBoostUntil:0,loginRewardDay:'',attendanceDay:'',attendanceCount:0,taps:0,history:{friends:[],zones:[],collect:[],gifts:[],clubs:[],places:[],power:[],relics:[]},stats:{peakLevel:1,lifetimeTaps:0,peakCombo:0,sales:0},storyRead:[],storyShown:[],storyPopupVersion:1,achievements:[],last:Date.now()});
+const titles={growth:['성장','터치 강화와 자동 수익을 키우세요.'],friends:['친구','이전 친구 Lv.10 달성 시 다음 친구 해금'],zones:['학교 구역','구매 후 가치가 초당 상승합니다.'],collect:['수집품','수집품을 모으고 되팔 수 있습니다.'],gifts:['친구들의 선물','해당 친구 Lv.30 달성 시 구매 가능'],clubs:['동아리 지배','구매 후 판매 가치가 초당 상승합니다. 판매 후 정가로 재구매할 수 있습니다.'],places:['학교 주변 시설','보유하는 동안 판매 가치가 상승하며, 판매 후 정가로 재구매합니다.'],power:['학교 권력','보유 시 판매 가치가 초당 상승합니다.'],relics:['유물','확인된 유물 5종만 우선 수록'],prestige:['재입학','레벨을 초기화하고 영구 보너스를 얻습니다.'],story:['스토리','레벨에 따라 이야기가 해금됩니다.'],achievements:['업적','달성한 업적의 보상을 직접 수령하세요.'],encyclopedia:['도감','구매하거나 영입한 모든 종류의 기록입니다.'],ranking:['순위표','보유 짬과 보유 자산의 현재 시세를 합산합니다.']};
+const initial=()=>({money:0,total:0,runEarned:0,tapLevel:0,autoLevel:0,friends:Array(17).fill(0),zones:{},collect:{},gifts:[],clubs:[],places:[],power:[],assetBoughtAt:{clubs:{},places:{},power:{}},relics:[],prestiges:0,mana:0,manaTapBoostUntil:0,loginRewardDay:'',attendanceDay:'',attendanceCount:0,taps:0,history:{friends:[],zones:[],collect:[],gifts:[],clubs:[],places:[],power:[],relics:[]},stats:{peakLevel:1,lifetimeTaps:0,peakCombo:0,sales:0},storyRead:[],storyShown:[],storyPopupVersion:1,achievements:[],achievementClaimed:[],last:Date.now()});
 function load(){let raw;try{raw=JSON.parse(localStorage.getItem(KEY))}catch{};let s=initial();if(raw&&typeof raw==='object'){
  for(const k of ['money','total','runEarned','tapLevel','autoLevel','prestiges','mana','taps','last'])if(Number.isFinite(raw[k])&&raw[k]>=0)s[k]=raw[k];
  if(Number.isFinite(raw.manaTapBoostUntil)&&raw.manaTapBoostUntil>Date.now())s.manaTapBoostUntil=Math.min(raw.manaTapBoostUntil,Date.now()+15000);
@@ -160,6 +160,8 @@ function load(){let raw;try{raw=JSON.parse(localStorage.getItem(KEY))}catch{};le
  if(raw.storyPopupVersion===1&&Array.isArray(raw.storyShown))s.storyShown=[...new Set(raw.storyShown.filter(i=>Number.isInteger(i)&&i>=0&&i<storyChapters.length))];
  else s.storyShown=[...s.storyRead]; // Previous versions marked unread unlocked chapters as displayed.
  if(Array.isArray(raw.achievements))s.achievements=[...new Set(raw.achievements.filter(x=>typeof x==='string'&&x.length<60))];
+ // Legacy achievements are already completed for reward purposes, per the account migration rule.
+ s.achievementClaimed=Array.isArray(raw.achievementClaimed)?[...new Set(raw.achievementClaimed.filter(x=>s.achievements.includes(x)))]:[...s.achievements];
  s.stats.lifetimeTaps=Math.max(s.stats.lifetimeTaps,s.taps);
 
  }else{try{const old=JSON.parse(localStorage.getItem(OLD));if(old){s.money=Math.max(0,old.points||0);s.total=Math.max(0,old.totalEarned||0);s.runEarned=s.total;s.tapLevel=Math.max(0,old.tapUpgrades||0);s.autoLevel=Math.max(0,old.autoUpgrades||0);}}catch{}}
@@ -233,11 +235,11 @@ function buyManaReward(kind){
  if(s.mana<1)return;
  if(kind==='auto'){
   const amount=safe(Math.floor(autoGain()*15));if(amount<=0)return;
-  s.mana--;earn(amount);save();void window.pyegupCloud?.flushNow?.();render();msg('똥 1개 사용 · 자동 수익 '+fmt(amount)+' 짬 획득');return;
+  s.mana--;earn(amount);save();void window.pyegupCloud?.flushNow?.();render();msg('보석 1개 사용 · 자동 수익 '+fmt(amount)+' 짬 획득');return;
  }
  if(kind==='tap'&&!manaTapBoostActive()){
   s.mana--;s.manaTapBoostUntil=Date.now()+MANA_BOOST_DURATION;
-  save();void window.pyegupCloud?.flushNow?.();render();msg('똥 1개 사용 · 15초간 터치 수익 ×1.5');
+  save();void window.pyegupCloud?.flushNow?.();render();msg('보석 1개 사용 · 15초간 터치 수익 ×1.5');
  }
 }
 /* Only one portrait is mounted in the tap button. Preload the other off-DOM. */
@@ -274,10 +276,10 @@ const catalogGroups=[
  ['power','학교 권력',powerNames],['relics','유물',relics.map(x=>x.name)]
 ];
 let achievementToastTimer=null,achievementToastCount=0;
-function showAchievementReward(count){
+function showAchievementNotice(count){
  const toast=$('achievementRewardToast');if(!toast||count<=0)return;
  achievementToastCount=toast.hidden?count:achievementToastCount+count;
- toast.textContent='업적 달성! 똥 +'+achievementToastCount+'개';toast.hidden=false;
+ toast.textContent='업적 '+achievementToastCount+'개 달성! 업적 메뉴에서 받기';toast.hidden=false;
  clearTimeout(achievementToastTimer);achievementToastTimer=setTimeout(()=>{toast.hidden=true;achievementToastCount=0},3500);
 }
 function updateRecords(){
@@ -288,36 +290,36 @@ function updateRecords(){
  s.stats.lifetimeTaps=Math.max(s.stats.lifetimeTaps||0,s.taps);
  let newlyUnlocked=0;
  for(const [key,,,condition] of achievementDefs){if(!s.achievements.includes(key)&&condition()){s.achievements.push(key);newlyUnlocked++;}}
- if(newlyUnlocked){s.mana+=newlyUnlocked;showAchievementReward(newlyUnlocked)}
+ if(newlyUnlocked)showAchievementNotice(newlyUnlocked);
  return newlyUnlocked;
 }
 function recordAndSaveAchievements(){if(updateRecords()>0){save();if(!adminUnlimited())void window.pyegupCloud?.flushNow?.()}}
 const achievementDefs=[
- ['first-tap','첫 짬','누적 터치 1회',()=>s.stats.lifetimeTaps>=1],
- ['tap-100','손가락 훈련','누적 터치 100회',()=>s.stats.lifetimeTaps>=100],
- ['tap-1000','터치 장인','누적 터치 1,000회',()=>s.stats.lifetimeTaps>=1000],
- ['tap-10000','터치의 전설','누적 터치 10,000회',()=>s.stats.lifetimeTaps>=10000],
- ['combo-80','콤보 입문','최대 콤보 80 달성',()=>s.stats.peakCombo>=80],
- ['combo-820','콤보 정점','최대 콤보 820 달성',()=>s.stats.peakCombo>=820],
- ['friend-1','첫 친구','친구 1명 영입',()=>s.history.friends.length>=1],
- ['friend-all','친구 수집 완료','친구 17명 영입',()=>s.history.friends.length===17],
- ['zone-all','학교 정복','학교 구역 7곳 구매',()=>s.history.zones.length===7],
- ['collect-all','수집왕','수집품 7종 구매',()=>s.history.collect.length===7],
- ['club-1','동아리 인수','동아리 1개 구매',()=>s.history.clubs.length>=1],
- ['club-all','동아리 지배자','동아리 15개 구매',()=>s.history.clubs.length===15],
- ['places-all','시설 수집 완료','주변 시설 10곳 구매',()=>s.history.places.length===10],
- ['power-all','권력의 정점','학교 권력 7종 구매',()=>s.history.power.length===7],
- ['gift-all','선물 수집 완료','친구 선물 17종 구매',()=>s.history.gifts.length===17],
- ['relic-1','유물 발견','유물 1종 획득',()=>s.history.relics.length>=1],
- ['relic-all','유물 도감 완성','유물 5종 획득',()=>s.history.relics.length===5],
- ['sale-1','첫 매각','자산 1회 판매',()=>s.stats.sales>=1],
- ['prestige-1','다시 시작','재입학 1회',()=>s.prestiges>=1],
- ['story-2','학부모와의 전쟁','2화 이야기 완독',()=>s.storyRead.includes(1)],
- ['story-8','전설의 유급생','8화 엔딩 완독',()=>s.storyRead.includes(7)],
- ['level-150','Lv.150 달성','최고 150레벨',()=>s.stats.peakLevel>=150],
- ['level-350','Lv.350 달성','최고 350레벨',()=>s.stats.peakLevel>=350],
- ['level-750','Lv.750 달성','최고 750레벨',()=>s.stats.peakLevel>=750],
- ['level-875','Lv.875 달성','최고 875레벨',()=>s.stats.peakLevel>=875]
+ ['first-tap','첫 짬','누적 터치 1회',()=>s.stats.lifetimeTaps>=1,1],
+ ['tap-100','손가락 훈련','누적 터치 100회',()=>s.stats.lifetimeTaps>=100,2],
+ ['tap-1000','터치 장인','누적 터치 1,000회',()=>s.stats.lifetimeTaps>=1000,4],
+ ['tap-10000','터치의 전설','누적 터치 10,000회',()=>s.stats.lifetimeTaps>=10000,10],
+ ['combo-80','콤보 입문','최대 콤보 80 달성',()=>s.stats.peakCombo>=80,2],
+ ['combo-820','콤보 정점','최대 콤보 820 달성',()=>s.stats.peakCombo>=820,8],
+ ['friend-1','첫 친구','친구 1명 영입',()=>s.history.friends.length>=1,1],
+ ['friend-all','친구 수집 완료','친구 17명 영입',()=>s.history.friends.length===17,15],
+ ['zone-all','학교 정복','학교 구역 7곳 구매',()=>s.history.zones.length===7,6],
+ ['collect-all','수집왕','수집품 7종 구매',()=>s.history.collect.length===7,8],
+ ['club-1','동아리 인수','동아리 1개 구매',()=>s.history.clubs.length>=1,3],
+ ['club-all','동아리 지배자','동아리 15개 구매',()=>s.history.clubs.length===15,15],
+ ['places-all','시설 수집 완료','주변 시설 10곳 구매',()=>s.history.places.length===10,15],
+ ['power-all','권력의 정점','학교 권력 7종 구매',()=>s.history.power.length===7,15],
+ ['gift-all','선물 수집 완료','친구 선물 17종 구매',()=>s.history.gifts.length===17,15],
+ ['relic-1','유물 발견','유물 1종 획득',()=>s.history.relics.length>=1,2],
+ ['relic-all','유물 도감 완성','유물 5종 획득',()=>s.history.relics.length===5,8],
+ ['sale-1','첫 매각','자산 1회 판매',()=>s.stats.sales>=1,1],
+ ['prestige-1','다시 시작','재입학 1회',()=>s.prestiges>=1,6],
+ ['story-2','학부모와의 전쟁','2화 이야기 완독',()=>s.storyRead.includes(1),3],
+ ['story-8','전설의 유급생','8화 엔딩 완독',()=>s.storyRead.includes(7),10],
+ ['level-150','Lv.150 달성','최고 150레벨',()=>s.stats.peakLevel>=150,3],
+ ['level-350','Lv.350 달성','최고 350레벨',()=>s.stats.peakLevel>=350,5],
+ ['level-750','Lv.750 달성','최고 750레벨',()=>s.stats.peakLevel>=750,10],
+ ['level-875','Lv.875 달성','최고 875레벨',()=>s.stats.peakLevel>=875,15]
 ];
 function worthAt(time=Date.now()){
  const ownedValue=(group,prices)=>s[group].reduce((total,i)=>total+assetValue(group,i,prices[i],time),0);
@@ -396,13 +398,29 @@ function displayCatalog(container){
   }
  });
 }
+function pendingAchievements(){return achievementDefs.filter(([id])=>s.achievements.includes(id)&&!s.achievementClaimed.includes(id))}
+function claimAchievements(ids){
+ if(!window.pyegupCloud?.ready)return;
+ const wanted=new Set(ids),claimable=pendingAchievements().filter(([id])=>wanted.has(id));
+ if(!claimable.length)return;
+ const total=claimable.reduce((sum,def)=>sum+def[4],0);
+ s.achievementClaimed.push(...claimable.map(def=>def[0]));s.mana+=total;
+ save();if(!adminUnlimited())void window.pyegupCloud?.flushNow?.();render();msg('업적 보상 보석 '+total+'개 수령!');
+ const toast=$('achievementRewardToast');if(toast){clearTimeout(achievementToastTimer);achievementToastCount=0;toast.textContent='보석 +'+total+'개 수령!';toast.hidden=false;achievementToastTimer=setTimeout(()=>{toast.hidden=true},3500)}
+}
 function displayAchievements(container){
- const count=s.achievements.length;
- const summary=document.createElement('p');summary.className='archive-count';summary.textContent='달성 '+count+' / '+achievementDefs.length+' · 새 업적당 똥 1개';container.append(summary);
- for(const [id,title,desc] of achievementDefs){
-  const done=s.achievements.includes(id);
-  displayRow(container,(done?'달성 · ':'미달성 · ')+title,desc+' · 보상: 똥 1개',!done);
+ const pending=pendingAchievements(),total=pending.reduce((sum,def)=>sum+def[4],0),count=s.achievements.length;
+ const summary=document.createElement('p');summary.className='archive-count';summary.textContent='달성 '+count+' / '+achievementDefs.length+' · 수령 가능 '+pending.length+'개';container.append(summary);
+ if(pending.length){const all=document.createElement('button');all.className='archive-button achievement-claim-all';all.type='button';all.textContent='모두 받기 · 보석 '+total+'개';all.onclick=()=>claimAchievements(pending.map(def=>def[0]));container.append(all)}
+ for(const [id,title,desc,,reward] of achievementDefs){
+  const done=s.achievements.includes(id),claimed=s.achievementClaimed.includes(id);
+  const row=displayRow(container,(claimed?'수령 완료 · ':done?'달성 · ':'미달성 · ')+title,desc+' · 보상: 보석 '+reward+'개',!done);
+  if(done&&!claimed){const take=document.createElement('button');take.className='archive-button achievement-claim';take.type='button';take.textContent='보석 '+reward+'개 받기';take.onclick=()=>claimAchievements([id]);row.append(take)}
  }
+}
+function updateAchievementTab(){
+ const button=document.querySelector('#tabs button[data-tab="achievements"]');if(!button)return;
+ const pending=pendingAchievements().length;button.textContent=pending?'업적 ('+pending+')':'업적';
 }
 let leaderboardRows=[],leaderboardError='',leaderboardRequested=false;
 function showLeaderboard(container){
@@ -428,7 +446,7 @@ function updateComboUI(){const tier=streak>=820?4:streak>=550?3:streak>=280?2:st
 function earn(n){if(!Number.isFinite(n)||n<=0)return;s.money=safe(s.money+n);s.total=safe(s.total+n);s.runEarned=safe(s.runEarned+n)}
 function spend(n){if(!canAfford(n))return false;if(!adminUnlimited())s.money=Math.max(0,s.money-n);return true}
 function msg(t){$('message').textContent=t}
-function save(){const granted=updateRecords();s.last=Date.now();if(adminUnlimited())return;try{localStorage.setItem(KEY,JSON.stringify(s));if(window.pyegupCloud?.ready){window.pyegupCloud.queueSave(structuredClone(s));if(granted>0)void window.pyegupCloud.flushNow?.()}msg(granted?'업적 달성! 똥 '+granted+'개 획득!':'저장 완료')}catch{msg('저장 공간 부족: 내보내기를 이용하세요')}}
+function save(){const granted=updateRecords();s.last=Date.now();if(adminUnlimited())return;try{localStorage.setItem(KEY,JSON.stringify(s));if(window.pyegupCloud?.ready){window.pyegupCloud.queueSave(structuredClone(s));if(granted>0)void window.pyegupCloud.flushNow?.()}msg(granted?'업적 '+granted+'개 달성! 보상을 수령하세요.':'저장 완료')}catch{msg('저장 공간 부족: 내보내기를 이용하세요')}}
 function countOwned(k){return k==='friends'?s.friends.filter(x=>x>0).length:k==='zones'||k==='collect'?Object.keys(s[k]).length:(s[k]?.length||0)}
 function addItem(name,description,buttonText,onClick,disabled=false,imageSrc=null){const row=document.createElement('div');row.className='item';const info=document.createElement('div');info.className='iteminfo';const title=document.createElement('strong');title.textContent=name;const p=document.createElement('p');p.textContent=description;info.append(title,p);if(imageSrc){const photo=document.createElement('span');photo.className='friend-photo';if(imageSrc==='locked'){photo.classList.add('friend-locked');photo.textContent='?';photo.setAttribute('aria-label','미해금 친구');}else if(imageSrc===13){photo.style.backgroundImage="url('assets/characters/cha-jihoon.jpg?v=1')";photo.style.backgroundSize='contain';photo.style.backgroundPosition='center'}else{photo.style.backgroundPosition=`${((imageSrc-1)%4)*100/3}% ${Math.floor((imageSrc-1)/4)*25}%`;}photo.setAttribute('role','img');if(imageSrc!=='locked'){photo.setAttribute('aria-label',friendNames[imageSrc-1]+' 사진');row.append(photo);loadFriendPortrait(imageSrc-1,photo)}else row.append(photo)}const b=document.createElement('button');b.textContent=buttonText;b.disabled=disabled;b.addEventListener('click',onClick);row.append(info,b);$('items').append(row)}
 function actionBuy(price,callback,label){if(!spend(price)){msg('짬이 부족합니다');return}callback();msg(label+' 완료!');save();render()}
@@ -449,21 +467,21 @@ function drawItems(){const el=$('items');el.replaceChildren();$('panelTitle').te
  },!owned&&!canAfford(price));
  });
  }else if(tab==='relics'){
- const p=document.createElement('p');p.className='note';p.textContent='보유 똥 '+fmt(s.mana)+'개 · 터치 5,000회마다 똥 1개 획득';el.append(p);
+ const p=document.createElement('p');p.className='note';p.textContent='보유 보석 '+fmt(s.mana)+'개 · 터치 5,000회마다 보석 1개 획득';el.append(p);
  const autoReward=safe(Math.floor(autoGain()*15));
- addItem('15초치 자동 수익','즉시 +'+fmt(autoReward)+' 짬','똥 1개',()=>buyManaReward('auto'),s.mana<1||autoReward<=0);
- addItem('15초 터치 수익 ×1.5','15초 동안 터치할 때 얻는 짬 1.5배',manaTapBoostActive()?'사용 중':'똥 1개',()=>buyManaReward('tap'),s.mana<1||manaTapBoostActive());
- const b=document.createElement('button');b.className='bigbutton';b.textContent='유물 항아리 1회 뽑기 · 똥 3개';b.disabled=s.mana<3;b.onclick=()=>drawRelic(3,1);el.append(b);
- const b2=document.createElement('button');b2.className='bigbutton';b2.style.marginTop='8px';b2.textContent='유물 항아리 11회 뽑기 · 똥 30개';b2.disabled=s.mana<30;b2.onclick=()=>drawRelic(30,11);el.append(b2);
+ addItem('15초치 자동 수익','즉시 +'+fmt(autoReward)+' 짬','보석 1개',()=>buyManaReward('auto'),s.mana<1||autoReward<=0);
+ addItem('15초 터치 수익 ×1.5','15초 동안 터치할 때 얻는 짬 1.5배',manaTapBoostActive()?'사용 중':'보석 1개',()=>buyManaReward('tap'),s.mana<1||manaTapBoostActive());
+ const b=document.createElement('button');b.className='bigbutton';b.textContent='유물 항아리 1회 뽑기 · 보석 3개';b.disabled=s.mana<3;b.onclick=()=>drawRelic(3,1);el.append(b);
+ const b2=document.createElement('button');b2.className='bigbutton';b2.style.marginTop='8px';b2.textContent='유물 항아리 11회 뽑기 · 보석 30개';b2.disabled=s.mana<30;b2.onclick=()=>drawRelic(30,11);el.append(b2);
  relics.forEach((r,i)=>{const owned=s.relics.includes(i);addItem(r.name,`${r.type==='tap'?'터치':r.type==='auto'?'자동':'전체'} 수익 +${Math.round(r.bonus*100)}%`,owned?'보유 중':'구매 '+fmt(r.price),()=>actionBuy(r.price,()=>s.relics.push(i),r.name+' 획득'),owned||!canAfford(r.price))});
  }else if(tab==='prestige'){
  const can=level()>=300;const p=document.createElement('p');p.className='note';p.textContent=`현재 레벨 ${fmt(level())} · 재입학 ${s.prestiges}회 · 영구 수익 배율 ×${permanent().toFixed(1)}. 레벨 300부터 재입학할 수 있습니다. 재입학하면 짬, 친구, 구매한 콘텐츠, 일반 강화가 초기화되고 영구 수익 +10%를 얻습니다. 재입학 보너스 수치는 임시 설정입니다.`;el.append(p);
- const b=document.createElement('button');b.className='bigbutton';b.textContent=can?'재입학하기 · 영구 수익 +10%':'레벨 300에 해금';b.disabled=!can;b.onclick=()=>{if(!confirm('재입학하면 현재 짬과 구매 콘텐츠가 초기화됩니다. 계속할까요?'))return;const next=initial();next.total=s.total;next.prestiges=s.prestiges+1;next.mana=s.mana;next.manaTapBoostUntil=s.manaTapBoostUntil;next.loginRewardDay=s.loginRewardDay;next.attendanceDay=s.attendanceDay;next.attendanceCount=s.attendanceCount;next.history=structuredClone(s.history);next.stats=structuredClone(s.stats);next.storyRead=[...s.storyRead];next.storyShown=[...s.storyShown];next.achievements=[...s.achievements];s=next;streak=0;save();render()};el.append(b);
+ const b=document.createElement('button');b.className='bigbutton';b.textContent=can?'재입학하기 · 영구 수익 +10%':'레벨 300에 해금';b.disabled=!can;b.onclick=()=>{if(!confirm('재입학하면 현재 짬과 구매 콘텐츠가 초기화됩니다. 계속할까요?'))return;const next=initial();next.total=s.total;next.prestiges=s.prestiges+1;next.mana=s.mana;next.manaTapBoostUntil=s.manaTapBoostUntil;next.loginRewardDay=s.loginRewardDay;next.attendanceDay=s.attendanceDay;next.attendanceCount=s.attendanceCount;next.history=structuredClone(s.history);next.stats=structuredClone(s.stats);next.storyRead=[...s.storyRead];next.storyShown=[...s.storyShown];next.achievements=[...s.achievements];next.achievementClaimed=[...s.achievementClaimed];s=next;streak=0;save();render()};el.append(b);
  }
 }
 function drawRelic(cost,n){if(s.mana<cost)return;s.mana-=cost;const got=[];for(let j=0;j<n;j++){const i=Math.floor(Math.random()*relics.length);if(!s.relics.includes(i)){s.relics.push(i);got.push(relics[i].name)}}msg(got.length?'유물 획득: '+got.join(', '):'이미 보유한 유물만 나왔습니다');save();render()}
-function render(){updateBonusUI();updateAdminUI();recordAndSaveAchievements();renderDormFriends();const now=Date.now();$('money').textContent=moneyText();$('income').textContent=fmt(autoGain());$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());$('prestigeTag').textContent='재입학 '+s.prestiges+'회';updateComboUI();drawItems();renderAt=now;maybeOpenStory()}
-function tap(ev){const now=Date.now();streak=Math.min(820,streak+1);lastTap=now;s.taps++;s.stats.lifetimeTaps++;s.stats.peakCombo=Math.max(s.stats.peakCombo,streak);if(s.taps%5000===0){s.mana++;msg('터치 5,000회 달성! 똥 1개 획득!')}if(s.stats.lifetimeTaps%3000===0){const available=relics.map((_,i)=>i).filter(i=>!s.relics.includes(i));if(available.length){const i=available[Math.floor(Math.random()*available.length)];s.relics.push(i);msg('터치 3,000회 보상! 유물 획득: '+relics[i].name)}else{msg('터치 3,000회 달성! 모든 유물을 이미 보유하고 있습니다')}save()}const value=bonusTapGain();earn(value);recordAndSaveAchievements();$('money').textContent=moneyText();$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());updateComboUI();const f=document.createElement('span');f.className='float';const label=document.createElement('span');label.className='floatJam';const logo=document.createElement('img');logo.className='floatLogo';logo.src='assets/logo.svg?v=handwritten-20261116';logo.alt='';label.prepend(logo);const amount=document.createElement('span');amount.className='floatAmount';amount.textContent='+'+fmt(value);f.append(label,amount);const scene=$('play').getBoundingClientRect();const px=ev&&Number.isFinite(ev.clientX)?ev.clientX-scene.left:scene.width/2;const py=ev&&Number.isFinite(ev.clientY)?ev.clientY-scene.top:scene.height*.4;f.style.left=Math.max(18,Math.min(scene.width-18,px))+'px';f.style.top=Math.max(20,Math.min(scene.height-20,py))+'px';f.style.setProperty('--dx',(Math.random()*38-19)+'px');$('play').append(f);setTimeout(()=>f.remove(),850);if(now-renderAt>600)render()}
+function render(){updateBonusUI();updateAdminUI();recordAndSaveAchievements();updateAchievementTab();renderDormFriends();const now=Date.now();$('money').textContent=moneyText();$('income').textContent=fmt(autoGain());$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());$('prestigeTag').textContent='재입학 '+s.prestiges+'회';updateComboUI();drawItems();renderAt=now;maybeOpenStory()}
+function tap(ev){const now=Date.now();streak=Math.min(820,streak+1);lastTap=now;s.taps++;s.stats.lifetimeTaps++;s.stats.peakCombo=Math.max(s.stats.peakCombo,streak);if(s.taps%5000===0){s.mana++;msg('터치 5,000회 달성! 보석 1개 획득!')}if(s.stats.lifetimeTaps%3000===0){const available=relics.map((_,i)=>i).filter(i=>!s.relics.includes(i));if(available.length){const i=available[Math.floor(Math.random()*available.length)];s.relics.push(i);msg('터치 3,000회 보상! 유물 획득: '+relics[i].name)}else{msg('터치 3,000회 달성! 모든 유물을 이미 보유하고 있습니다')}save()}const value=bonusTapGain();earn(value);recordAndSaveAchievements();$('money').textContent=moneyText();$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());updateComboUI();const f=document.createElement('span');f.className='float';const label=document.createElement('span');label.className='floatJam';const logo=document.createElement('img');logo.className='floatLogo';logo.src='assets/logo.svg?v=handwritten-20261116';logo.alt='';label.prepend(logo);const amount=document.createElement('span');amount.className='floatAmount';amount.textContent='+'+fmt(value);f.append(label,amount);const scene=$('play').getBoundingClientRect();const px=ev&&Number.isFinite(ev.clientX)?ev.clientX-scene.left:scene.width/2;const py=ev&&Number.isFinite(ev.clientY)?ev.clientY-scene.top:scene.height*.4;f.style.left=Math.max(18,Math.min(scene.width-18,px))+'px';f.style.top=Math.max(20,Math.min(scene.height-20,py))+'px';f.style.setProperty('--dx',(Math.random()*38-19)+'px');$('play').append(f);setTimeout(()=>f.remove(),850);if(now-renderAt>600)render()}
 // Prevent mobile browsers (including Safari) from zooming on repeated game taps.
 // The game already handles taps on pointerdown, so cancelling a rapid touchend
 // only suppresses the browser's double-tap gesture, not game scoring.
@@ -514,11 +532,11 @@ $('resetBtn').onclick=()=>{if(!confirm('모든 게임 진행 상황을 초기화
 /* Free daily login reward. Korea Standard Time is used for the account's day. */
 let loginRewardPending=false,loginRewardRound=null,attendanceMessage='';
 const loginRewardDate=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
-const ATTENDANCE_REWARDS=[['똥 1개',1,0],['10분치 자동 수익',0,600],['똥 3개',3,0],['30분치 자동 수익',0,1800],['똥 5개',5,0],['1시간치 자동 수익',0,3600],['똥 10개',10,0]];
+const ATTENDANCE_REWARDS=[['보석 1개',1,0],['10분치 자동 수익',0,600],['보석 3개',3,0],['30분치 자동 수익',0,1800],['보석 5개',5,0],['1시간치 자동 수익',0,3600],['보석 10개',10,0]];
 function grantAttendance(){
  const day=loginRewardDate();if(s.attendanceDay>=day)return false;
  const reward=ATTENDANCE_REWARDS[s.attendanceCount%7];s.attendanceCount++;s.attendanceDay=day;
- if(reward[1]){s.mana+=reward[1];attendanceMessage='오늘 출석 보상: 똥 '+reward[1]+'개';}
+ if(reward[1]){s.mana+=reward[1];attendanceMessage='오늘 출석 보상: 보석 '+reward[1]+'개';}
  else{const amount=safe(Math.floor(autoGain()*reward[2]));earn(amount);attendanceMessage='오늘 출석 보상: +'+fmt(amount)+' 짬';}
  save();void window.pyegupCloud?.flushNow?.();return true;
 }
@@ -550,7 +568,7 @@ function showLoginReward(){
  $('loginRewardTitle').textContent='오늘의 로그인 보상';renderAttendance();const canChoose=s.loginRewardDay<day;
  loginRewardRound=canChoose?{day,winner:Math.floor(Math.random()*3),chosen:false}:null;
  $('loginRewardOptions').hidden=!canChoose;
- $('loginRewardResult').textContent=canChoose?'변기 하나를 선택하세요. 황금 똥을 찾으면 똥 3개!':'오늘 출석 보상이 지급되었습니다.';
+ $('loginRewardResult').textContent=canChoose?'변기 하나를 선택하세요. 황금 똥을 찾으면 보석 3개!':'오늘 출석 보상이 지급되었습니다.';
  $('loginRewardClose').hidden=canChoose;
  document.querySelectorAll('[data-login-card]').forEach((b,i)=>{b.disabled=false;b.classList.remove('reward-win','reward-chosen','reward-revealed');b.querySelector('strong').textContent=(i+1)+'번';b.setAttribute('aria-label',(i+1)+'번 변기')});
  $('loginReward').hidden=false;
@@ -563,8 +581,8 @@ function chooseLoginReward(index){
  s.loginRewardDay=round.day;
  if(won)s.mana+=3;
  save();void window.pyegupCloud?.flushNow?.();render();
- document.querySelectorAll('[data-login-card]').forEach((b,i)=>{b.disabled=true;b.classList.toggle('reward-win',i===round.winner);b.classList.toggle('reward-chosen',i===index);b.classList.add('reward-revealed');b.querySelector('strong').textContent=i===round.winner?'똥 3개':'일반 똥';b.setAttribute('aria-label',(i+1)+'번 변기, '+(i===round.winner?'황금 똥: 똥 3개':'일반 똥'))});
- $('loginRewardResult').textContent=won?'황금 똥 발견! 똥 3개 획득!':'일반 똥을 골랐어요.';
+ document.querySelectorAll('[data-login-card]').forEach((b,i)=>{b.disabled=true;b.classList.toggle('reward-win',i===round.winner);b.classList.toggle('reward-chosen',i===index);b.classList.add('reward-revealed');b.querySelector('strong').textContent=i===round.winner?'보석 3개':'일반 똥';b.setAttribute('aria-label',(i+1)+'번 변기, '+(i===round.winner?'황금 똥: 보석 3개':'일반 똥'))});
+ $('loginRewardResult').textContent=won?'황금 똥 발견! 보석 3개 획득!':'일반 똥을 골랐어요.';
  $('loginRewardClose').hidden=false;$('loginRewardClose').focus();
 }
 document.querySelectorAll('[data-login-card]').forEach((b,i)=>{b.onclick=()=>chooseLoginReward(i)});

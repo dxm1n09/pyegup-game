@@ -522,3 +522,7 @@ html body .app .top .iconbtn{flex-shrink:0!important}
 
 #achievementRewardToast[hidden]{display:none!important}
 #achievementRewardToast{position:fixed;z-index:1900;top:76px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);width:max-content;padding:8px 13px;background:#ffe000;color:#111;border:2px solid #111;font-size:15px;font-weight:800;pointer-events:none;text-align:center}
+
+html body .app .achievement-claim,html body .app .achievement-claim-all{background:#ffe000!important;color:#111!important;border:2px solid #333!important;font-weight:800!important;padding:9px 10px!important}
+.achievement-claim-all{width:100%;margin:0 0 8px;cursor:pointer}
+.achievement-claim{align-self:flex-end;cursor:pointer;min-width:110px}

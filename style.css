@@ -480,3 +480,14 @@ html body .app .play .character .tap-portrait[data-ready="true"]:not([hidden]){d
 html body .app .play .bonus-portrait,html body .app .play #bonusPortrait{display:none!important;visibility:hidden!important}
 #manaBoostStatus[hidden]{display:none!important}
 #manaBoostStatus{font-weight:800;padding:2px 5px;background:#e5d0ff;border:1px solid #222;color:#34214c}
+
+/* Login reward toilets: identical before choice, revealed after the selection. */
+.login-reward-options button{min-height:116px;grid-template-rows:1fr auto;gap:3px}
+.login-reward-options button strong,.login-reward-options button:disabled strong{font-size:13px;line-height:1.3}
+.login-reward-options .toilet-scene{position:relative;display:block;width:100%;height:78px}
+.login-reward-options .toilet-glyph{position:absolute;left:50%;bottom:0;transform:translateX(-50%);font-size:55px;line-height:1.05}
+.login-reward-options .poop-glyph{position:absolute;left:46%;top:0;transform:translateX(-50%);font-size:36px;line-height:1;z-index:1}
+.login-reward-options .poop-glyph[hidden]{display:none!important}
+.login-reward-options button.reward-win{background:#ffe699;color:#563b00}
+.login-reward-options .reward-win .poop-glyph{filter:grayscale(1) sepia(1) saturate(9) hue-rotate(8deg) brightness(1.6) drop-shadow(0 0 3px #d99c00)}
+.floatJam{gap:0!important}

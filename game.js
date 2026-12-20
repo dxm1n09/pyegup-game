@@ -401,7 +401,7 @@ function drawItems(){const el=$('items');el.replaceChildren();updateRecords();$(
 }
 function drawRelic(cost,n){if(s.mana<cost)return;s.mana-=cost;const got=[];for(let j=0;j<n;j++){const i=Math.floor(Math.random()*relics.length);if(!s.relics.includes(i)){s.relics.push(i);got.push(relics[i].name)}}msg(got.length?'유물 획득: '+got.join(', '):'이미 보유한 유물만 나왔습니다');save();render()}
 function render(){updateBonusUI();updateAdminUI();updateRecords();renderDormFriends();const now=Date.now();$('money').textContent=moneyText();$('income').textContent=fmt(autoGain());$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());$('prestigeTag').textContent='재입학 '+s.prestiges+'회';updateComboUI();drawItems();renderAt=now}
-function tap(ev){const now=Date.now();streak=Math.min(820,streak+1);lastTap=now;s.taps++;s.stats.lifetimeTaps++;s.stats.peakCombo=Math.max(s.stats.peakCombo,streak);if(s.taps%5000===0){s.mana++;msg('터치 5,000회 달성! 마나 1개 획득!')}if(s.stats.lifetimeTaps%3000===0){const available=relics.map((_,i)=>i).filter(i=>!s.relics.includes(i));if(available.length){const i=available[Math.floor(Math.random()*available.length)];s.relics.push(i);msg('터치 3,000회 보상! 유물 획득: '+relics[i].name)}else{msg('터치 3,000회 달성! 모든 유물을 이미 보유하고 있습니다')}save()}const value=bonusTapGain();earn(value);$('money').textContent=moneyText();$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());updateComboUI();const f=document.createElement('span');f.className='float';const label=document.createElement('span');label.className='floatJam';label.textContent='짬';const logo=document.createElement('img');logo.className='floatLogo';logo.src='assets/logo.svg?v=handwritten-20261116';logo.alt='';label.prepend(logo);const amount=document.createElement('span');amount.className='floatAmount';amount.textContent='+'+fmt(value);f.append(label,amount);const scene=$('play').getBoundingClientRect();const px=ev&&Number.isFinite(ev.clientX)?ev.clientX-scene.left:scene.width/2;const py=ev&&Number.isFinite(ev.clientY)?ev.clientY-scene.top:scene.height*.4;f.style.left=Math.max(18,Math.min(scene.width-18,px))+'px';f.style.top=Math.max(20,Math.min(scene.height-20,py))+'px';f.style.setProperty('--dx',(Math.random()*38-19)+'px');$('play').append(f);setTimeout(()=>f.remove(),850);if(now-renderAt>600)render()}
+function tap(ev){const now=Date.now();streak=Math.min(820,streak+1);lastTap=now;s.taps++;s.stats.lifetimeTaps++;s.stats.peakCombo=Math.max(s.stats.peakCombo,streak);if(s.taps%5000===0){s.mana++;msg('터치 5,000회 달성! 마나 1개 획득!')}if(s.stats.lifetimeTaps%3000===0){const available=relics.map((_,i)=>i).filter(i=>!s.relics.includes(i));if(available.length){const i=available[Math.floor(Math.random()*available.length)];s.relics.push(i);msg('터치 3,000회 보상! 유물 획득: '+relics[i].name)}else{msg('터치 3,000회 달성! 모든 유물을 이미 보유하고 있습니다')}save()}const value=bonusTapGain();earn(value);$('money').textContent=moneyText();$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());updateComboUI();const f=document.createElement('span');f.className='float';const label=document.createElement('span');label.className='floatJam';const logo=document.createElement('img');logo.className='floatLogo';logo.src='assets/logo.svg?v=handwritten-20261116';logo.alt='';label.prepend(logo);const amount=document.createElement('span');amount.className='floatAmount';amount.textContent='+'+fmt(value);f.append(label,amount);const scene=$('play').getBoundingClientRect();const px=ev&&Number.isFinite(ev.clientX)?ev.clientX-scene.left:scene.width/2;const py=ev&&Number.isFinite(ev.clientY)?ev.clientY-scene.top:scene.height*.4;f.style.left=Math.max(18,Math.min(scene.width-18,px))+'px';f.style.top=Math.max(20,Math.min(scene.height-20,py))+'px';f.style.setProperty('--dx',(Math.random()*38-19)+'px');$('play').append(f);setTimeout(()=>f.remove(),850);if(now-renderAt>600)render()}
 // Prevent mobile browsers (including Safari) from zooming on repeated game taps.
 // The game already handles taps on pointerdown, so cancelling a rapid touchend
 // only suppresses the browser's double-tap gesture, not game scoring.
@@ -480,9 +480,9 @@ function showLoginReward(){
  renderAttendance();const canChoose=s.loginRewardDay<day;
  loginRewardRound=canChoose?{day,winner:Math.floor(Math.random()*3),chosen:false}:null;
  $('loginRewardOptions').hidden=!canChoose;
- $('loginRewardResult').textContent=canChoose?'한 장을 선택하세요. 한 곳에 마나 3개가 들어 있습니다.':'오늘 출석 보상이 지급되었습니다.';
+ $('loginRewardResult').textContent=canChoose?'변기 하나를 선택하세요. 황금 똥을 찾으면 마나 3개!':'오늘 출석 보상이 지급되었습니다.';
  $('loginRewardClose').hidden=canChoose;
- document.querySelectorAll('[data-login-card]').forEach(b=>{b.disabled=false;b.classList.remove('reward-win','reward-chosen');b.querySelector('strong').textContent='?'});
+ document.querySelectorAll('[data-login-card]').forEach((b,i)=>{b.disabled=false;b.classList.remove('reward-win','reward-chosen');b.querySelector('.poop-glyph').hidden=true;b.querySelector('strong').textContent=(i+1)+'번';b.setAttribute('aria-label',(i+1)+'번 변기')});
  $('loginReward').hidden=false;
 }
 function chooseLoginReward(index){
@@ -493,8 +493,8 @@ function chooseLoginReward(index){
  s.loginRewardDay=round.day;
  if(won)s.mana+=3;
  save();void window.pyegupCloud?.flushNow?.();render();
- document.querySelectorAll('[data-login-card]').forEach((b,i)=>{b.disabled=true;b.classList.toggle('reward-win',i===round.winner);b.classList.toggle('reward-chosen',i===index);b.querySelector('strong').textContent=i===round.winner?'마나 3개':'빈 카드'});
- $('loginRewardResult').textContent=won?'마나 3개 획득!':'오늘은 빈 카드였어요.';
+ document.querySelectorAll('[data-login-card]').forEach((b,i)=>{b.disabled=true;b.classList.toggle('reward-win',i===round.winner);b.classList.toggle('reward-chosen',i===index);b.querySelector('.poop-glyph').hidden=false;b.querySelector('strong').textContent=i===round.winner?'마나 3개':'일반 똥';b.setAttribute('aria-label',(i+1)+'번 변기, '+(i===round.winner?'황금 똥: 마나 3개':'일반 똥'))});
+ $('loginRewardResult').textContent=won?'황금 똥 발견! 마나 3개 획득!':'일반 똥을 골랐어요.';
  $('loginRewardClose').hidden=false;$('loginRewardClose').focus();
 }
 document.querySelectorAll('[data-login-card]').forEach((b,i)=>{b.onclick=()=>chooseLoginReward(i)});

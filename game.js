@@ -170,7 +170,23 @@ function toggleAdminBonus(){
  render();
 }
 const bonusTapGain=()=>Math.floor(tapGain()*combo()*(bonusActive()?1.5:1));
-function updateBonusUI(){const active=bonusActive();const badge=$('bonusStatus');if(badge){const seconds=Math.max(0,Math.ceil((bonusNextAt-Date.now())/1000));badge.textContent=active?'보너스 타임! 터치 ×1.5':'다음 보너스 '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');badge.hidden=false;badge.classList.toggle('active',active)}const portrait=$('bonusPortrait');const main=$('tap')?.querySelector('img');if(main&&portrait){if(!main.dataset.normalSrc)main.dataset.normalSrc=main.getAttribute('src');const desired=active?portrait.getAttribute('src'):main.dataset.normalSrc;if(main.getAttribute('src')!==desired)main.setAttribute('src',desired);portrait.hidden=true;}const play=$('play');if(play)play.classList.toggle('bonus-active',active);const tap=$('tap');if(tap){let fx=tap.querySelector('.bonus-flames');if(active&&!fx){fx=document.createElement('span');fx.className='bonus-flames';fx.setAttribute('aria-hidden','true');for(let i=0;i<18;i++){const p=document.createElement('i');p.style.setProperty('--x',(5+Math.random()*90)+'%');p.style.setProperty('--dx',(Math.random()*50-25)+'px');p.style.setProperty('--delay',(-Math.random()*1.5)+'s');p.style.setProperty('--duration',(0.7+Math.random()*.8)+'s');p.style.setProperty('--size',(4+Math.random()*8)+'px');fx.append(p)}tap.append(fx)}else if(!active&&fx)fx.remove();}}
+/* Keep both images decoded independently. Never swap a visible image's src. */
+function syncTapPortrait(active=bonusActive()){
+ const main=$('mainPortrait'),bonus=$('bonusPortrait');if(!main||!bonus)return;
+ const mainReady=main.dataset.ready==='true',bonusReady=bonus.dataset.ready==='true';
+ const showBonus=bonusReady&&(active||(!mainReady&&main.dataset.failed==='true'));
+ main.hidden=showBonus;bonus.hidden=!showBonus;
+}
+function prepareTapPortrait(img){
+ const src=img.getAttribute('src');
+ img.dataset.ready='false';
+ const finish=()=>{if(!img.naturalWidth)return;img.dataset.ready='true';delete img.dataset.failed;syncTapPortrait()};
+ const loaded=()=>{if(typeof img.decode==='function')img.decode().then(finish,()=>{if(img.complete&&img.naturalWidth)finish()});else finish()};
+ img.addEventListener('load',loaded);
+ img.addEventListener('error',()=>{img.dataset.ready='false';if(!img.dataset.retried){img.dataset.retried='true';img.src=src+(src.includes('?')?'&':'?')+'retry=1';}else{img.dataset.failed='true';syncTapPortrait()}});
+ if(img.complete){if(img.naturalWidth)loaded();else if(img.getAttribute('src'))img.dispatchEvent(new Event('error'))}
+}
+function updateBonusUI(){const active=bonusActive();const badge=$('bonusStatus');if(badge){const seconds=Math.max(0,Math.ceil((bonusNextAt-Date.now())/1000));badge.textContent=active?'보너스 타임! 터치 ×1.5':'다음 보너스 '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');badge.hidden=false;badge.classList.toggle('active',active)}syncTapPortrait(active);const play=$('play');if(play)play.classList.toggle('bonus-active',active);const tap=$('tap');if(tap){let fx=tap.querySelector('.bonus-flames');if(active&&!fx){fx=document.createElement('span');fx.className='bonus-flames';fx.setAttribute('aria-hidden','true');for(let i=0;i<18;i++){const p=document.createElement('i');p.style.setProperty('--x',(5+Math.random()*90)+'%');p.style.setProperty('--dx',(Math.random()*50-25)+'px');p.style.setProperty('--delay',(-Math.random()*1.5)+'s');p.style.setProperty('--duration',(0.7+Math.random()*.8)+'s');p.style.setProperty('--size',(4+Math.random()*8)+'px');fx.append(p)}tap.append(fx)}else if(!active&&fx)fx.remove();}}
 
 const friendIncome=()=>s.friends.reduce((m,l,i)=>m+(l?friendPrices[i]/100*Math.pow(1.12,l-1)*l:0),0);
 const autoGain=()=>safe(Math.floor(friendIncome()*bonusRelic('auto')*permanent()));
@@ -403,7 +419,7 @@ $('shareBtn').onclick=async()=>{
 };
 $('settingsBtn').onclick=()=>{updateAdminUI();$('settings').showModal()};
 $('adminInfinite').onclick=toggleAdminTest;$('adminBonus').onclick=toggleAdminBonus;
-$('tap').querySelector('img').onerror=function(){const original=this.dataset.normalSrc||'assets/characters/main.png';if(this.getAttribute('src')!==original)this.setAttribute('src',original);};
+prepareTapPortrait($('mainPortrait'));prepareTapPortrait($('bonusPortrait'));
 $('storyClose').onclick=()=>{storyPage=null;renderStoryViewer()};
 $('storySkip').onclick=()=>{storyPage=null;save();renderStoryViewer()};
 $('storyPrev').onclick=()=>{if(storyPage&&storyPage.scene>0){storyPage.scene--;renderStoryViewer()}};

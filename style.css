@@ -416,24 +416,16 @@ html body .offline-card button{display:block!important;width:100%!important;padd
 
 html body .app .bonus-status{position:absolute!important;z-index:22!important;left:50%!important;top:10px!important;transform:translateX(-50%)!important;background:#f5e1ba!important;border:2px solid #222!important;color:#111!important;padding:5px 10px!important;white-space:nowrap!important;font-weight:800!important;font-size:13px!important}
 html body .app .bonus-status.active{background:#ffeb00!important;color:#111!important}
-html body .app .bonus-portrait[hidden]{display:none!important}
-html body .app .bonus-portrait{position:absolute!important;z-index:21!important;left:50%!important;bottom:7%!important;transform:translateX(-50%)!important;width:48%!important;height:75%!important;object-fit:contain!important;object-position:center bottom!important;pointer-events:none!important}
 
 html body .app .bonus-status[hidden]{display:none!important}
-html body .app .play.bonus-active .character img{visibility:hidden!important}
-html body .app .play.bonus-active .bonus-portrait{display:block!important;z-index:100!important;left:50%!important;bottom:7%!important;width:56%!important;height:78%!important;object-fit:contain!important;pointer-events:none!important}
 
 /* Bonus Jinsu uses the same dimensions as ordinary dorm friend characters. */
-html body .app .play.bonus-active .bonus-portrait{width:clamp(43px,14%,76px)!important;height:clamp(52px,18%,91px)!important;bottom:17%!important;left:50%!important;object-fit:contain!important;object-position:center bottom!important}
-@media(max-width:520px){html body .app .play.bonus-active .bonus-portrait{width:clamp(40px,13%,65px)!important;height:clamp(49px,17%,78px)!important}}
 
 /* Header share action */
 html body .app .top #shareBtn{margin-left:auto!important;margin-right:8px!important;min-width:54px!important;padding:6px 10px!important;background:#f5dfb4!important;color:#111!important;border:2px solid #111!important;border-radius:0!important;font-size:14px!important;font-weight:800!important;white-space:nowrap!important}
 html body .app .top #settingsBtn{margin-left:0!important}
 
 /* Swap the image inside the original tap character, never add a second character. */
-html body .app .play.bonus-active .character img{visibility:visible!important}
-html body .app .play .bonus-portrait{display:none!important}
 
 /* Keep the game at fixed visual scale on touch screens. */
 html,body,.app{touch-action:pan-y!important;-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}
@@ -478,3 +470,8 @@ html body .app .tabs button,html body .app .tabs button:nth-child(n){margin:0!im
 .attendance-tile.attended{background:#c9e0aa;border-color:#4b6336}
 .attendance-tile.today{outline:2px solid #263b1c;outline-offset:-2px}
 #attendanceResult{font-size:13px;min-height:0;margin:8px 0 0;font-weight:bold}
+
+/* The two portraits share one tap target. Only a decoded portrait can be visible. */
+html body .app .play .character .tap-portrait[hidden]{display:none!important}
+html body .app .play .character .tap-portrait:not([data-ready="true"]){visibility:hidden!important;pointer-events:none!important}
+html body .app .play .character .tap-portrait[data-ready="true"]:not([hidden]){display:block!important;visibility:visible!important}

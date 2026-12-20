@@ -143,7 +143,7 @@ const storyChapters=[
 ];
 
 const titles={growth:['성장','터치 강화와 자동 수익을 키우세요.'],friends:['친구','이전 친구 Lv.10 달성 시 다음 친구 해금'],zones:['학교 구역','구매 후 가치가 초당 상승합니다.'],collect:['수집품','수집품을 모으고 되팔 수 있습니다.'],gifts:['친구들의 선물','해당 친구 Lv.30 달성 시 구매 가능'],clubs:['동아리 지배','구매 후 판매 가치가 초당 상승합니다. 판매 후 정가로 재구매할 수 있습니다.'],places:['학교 주변 시설','보유하는 동안 판매 가치가 상승하며, 판매 후 정가로 재구매합니다.'],power:['학교 권력','보유 시 판매 가치가 초당 상승합니다.'],relics:['유물','확인된 유물 5종만 우선 수록'],prestige:['재입학','레벨을 초기화하고 영구 보너스를 얻습니다.'],story:['스토리','레벨에 따라 이야기가 해금됩니다.'],achievements:['업적','달성 기록은 재입학해도 유지됩니다.'],encyclopedia:['도감','구매하거나 영입한 모든 종류의 기록입니다.'],ranking:['순위표','보유 짬과 보유 자산의 현재 시세를 합산합니다.']};
-const initial=()=>({money:0,total:0,runEarned:0,tapLevel:0,autoLevel:0,friends:Array(17).fill(0),zones:{},collect:{},gifts:[],clubs:[],places:[],power:[],assetBoughtAt:{clubs:{},places:{},power:{}},relics:[],prestiges:0,mana:0,manaTapBoostUntil:0,loginRewardDay:'',attendanceDay:'',attendanceCount:0,taps:0,history:{friends:[],zones:[],collect:[],gifts:[],clubs:[],places:[],power:[],relics:[]},stats:{peakLevel:1,lifetimeTaps:0,peakCombo:0,sales:0},storyRead:[],storyShown:[],achievements:[],last:Date.now()});
+const initial=()=>({money:0,total:0,runEarned:0,tapLevel:0,autoLevel:0,friends:Array(17).fill(0),zones:{},collect:{},gifts:[],clubs:[],places:[],power:[],assetBoughtAt:{clubs:{},places:{},power:{}},relics:[],prestiges:0,mana:0,manaTapBoostUntil:0,loginRewardDay:'',attendanceDay:'',attendanceCount:0,taps:0,history:{friends:[],zones:[],collect:[],gifts:[],clubs:[],places:[],power:[],relics:[]},stats:{peakLevel:1,lifetimeTaps:0,peakCombo:0,sales:0},storyRead:[],storyShown:[],storyPopupVersion:1,achievements:[],last:Date.now()});
 function load(){let raw;try{raw=JSON.parse(localStorage.getItem(KEY))}catch{};let s=initial();if(raw&&typeof raw==='object'){
  for(const k of ['money','total','runEarned','tapLevel','autoLevel','prestiges','mana','taps','last'])if(Number.isFinite(raw[k])&&raw[k]>=0)s[k]=raw[k];
  if(Number.isFinite(raw.manaTapBoostUntil)&&raw.manaTapBoostUntil>Date.now())s.manaTapBoostUntil=Math.min(raw.manaTapBoostUntil,Date.now()+15000);
@@ -157,7 +157,8 @@ function load(){let raw;try{raw=JSON.parse(localStorage.getItem(KEY))}catch{};le
  if(raw.history&&typeof raw.history==='object')for(const k of Object.keys(s.history))if(Array.isArray(raw.history[k]))s.history[k]=[...new Set(raw.history[k].filter(i=>Number.isInteger(i)&&i>=0&&i<({friends:17,zones:7,collect:7,gifts:17,clubs:15,places:10,power:7,relics:5}[k])))];
  if(raw.stats&&typeof raw.stats==='object')for(const k of Object.keys(s.stats))if(Number.isFinite(raw.stats[k])&&raw.stats[k]>=0)s.stats[k]=raw.stats[k];
  if(Array.isArray(raw.storyRead))s.storyRead=[...new Set(raw.storyRead.filter(i=>Number.isInteger(i)&&i>=0&&i<8))];
- if(Array.isArray(raw.storyShown))s.storyShown=[...new Set(raw.storyShown.filter(i=>Number.isInteger(i)&&i>=0&&i<8))];
+ if(raw.storyPopupVersion===1&&Array.isArray(raw.storyShown))s.storyShown=[...new Set(raw.storyShown.filter(i=>Number.isInteger(i)&&i>=0&&i<storyChapters.length))];
+ else s.storyShown=[...s.storyRead]; // Previous versions marked unread unlocked chapters as displayed.
  if(Array.isArray(raw.achievements))s.achievements=[...new Set(raw.achievements.filter(x=>typeof x==='string'&&x.length<60))];
  s.stats.lifetimeTaps=Math.max(s.stats.lifetimeTaps,s.taps);
 
@@ -342,13 +343,8 @@ function displayStory(container){
   row.append(title,desc,b);container.append(row);
  });
 }
-function markPreviouslyUnlockedStories(){
- // Already-unlocked chapters are available in the archive, not forced open on login.
- const unlocked=storyChapters.map((chapter,i)=>s.stats.peakLevel>=chapter.level?i:-1).filter(i=>i>=0);
- s.storyShown=[...new Set([...(s.storyShown||[]),...unlocked])];
-}
 function maybeOpenStory(){
- if(storyPage||document.hidden||loginRewardPending||!$('loginReward').hidden||!s?.stats?.peakLevel)return;
+ if(storyPage||document.hidden||!window.pyegupCloud?.ready||!$('authGate').hidden||!$('offlineReward').hidden||$('settings').open||loginRewardPending||!$('loginReward').hidden||!s?.stats?.peakLevel)return;
  const next=storyChapters.findIndex((chapter,i)=>s.stats.peakLevel>=chapter.level&&!s.storyShown.includes(i));
  if(next<0)return;
  s.storyShown.push(next);
@@ -455,7 +451,7 @@ function drawItems(){const el=$('items');el.replaceChildren();updateRecords();$(
  }
 }
 function drawRelic(cost,n){if(s.mana<cost)return;s.mana-=cost;const got=[];for(let j=0;j<n;j++){const i=Math.floor(Math.random()*relics.length);if(!s.relics.includes(i)){s.relics.push(i);got.push(relics[i].name)}}msg(got.length?'유물 획득: '+got.join(', '):'이미 보유한 유물만 나왔습니다');save();render()}
-function render(){updateBonusUI();updateAdminUI();updateRecords();renderDormFriends();const now=Date.now();$('money').textContent=moneyText();$('income').textContent=fmt(autoGain());$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());$('prestigeTag').textContent='재입학 '+s.prestiges+'회';updateComboUI();drawItems();renderAt=now}
+function render(){updateBonusUI();updateAdminUI();updateRecords();renderDormFriends();const now=Date.now();$('money').textContent=moneyText();$('income').textContent=fmt(autoGain());$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());$('prestigeTag').textContent='재입학 '+s.prestiges+'회';updateComboUI();drawItems();renderAt=now;maybeOpenStory()}
 function tap(ev){const now=Date.now();streak=Math.min(820,streak+1);lastTap=now;s.taps++;s.stats.lifetimeTaps++;s.stats.peakCombo=Math.max(s.stats.peakCombo,streak);if(s.taps%5000===0){s.mana++;msg('터치 5,000회 달성! 마나 1개 획득!')}if(s.stats.lifetimeTaps%3000===0){const available=relics.map((_,i)=>i).filter(i=>!s.relics.includes(i));if(available.length){const i=available[Math.floor(Math.random()*available.length)];s.relics.push(i);msg('터치 3,000회 보상! 유물 획득: '+relics[i].name)}else{msg('터치 3,000회 달성! 모든 유물을 이미 보유하고 있습니다')}save()}const value=bonusTapGain();earn(value);$('money').textContent=moneyText();$('level').textContent=fmt(level());$('tapIncome').textContent=fmt(bonusTapGain());updateComboUI();const f=document.createElement('span');f.className='float';const label=document.createElement('span');label.className='floatJam';const logo=document.createElement('img');logo.className='floatLogo';logo.src='assets/logo.svg?v=handwritten-20261116';logo.alt='';label.prepend(logo);const amount=document.createElement('span');amount.className='floatAmount';amount.textContent='+'+fmt(value);f.append(label,amount);const scene=$('play').getBoundingClientRect();const px=ev&&Number.isFinite(ev.clientX)?ev.clientX-scene.left:scene.width/2;const py=ev&&Number.isFinite(ev.clientY)?ev.clientY-scene.top:scene.height*.4;f.style.left=Math.max(18,Math.min(scene.width-18,px))+'px';f.style.top=Math.max(20,Math.min(scene.height-20,py))+'px';f.style.setProperty('--dx',(Math.random()*38-19)+'px');$('play').append(f);setTimeout(()=>f.remove(),850);if(now-renderAt>600)render()}
 // Prevent mobile browsers (including Safari) from zooming on repeated game taps.
 // The game already handles taps on pointerdown, so cancelling a rapid touchend
@@ -528,11 +524,19 @@ function offerLoginReward(){
  const newAttendance=grantAttendance();if(!newAttendance&&s.loginRewardDay>=loginRewardDate())return;
  loginRewardPending=true;showLoginReward();
 }
+function showAttendanceOverview(){
+ if(!window.pyegupCloud?.ready||!$('authGate').hidden||!$('offlineReward').hidden||!$('loginReward').hidden||storyPage)return;
+ loginRewardRound=null;loginRewardPending=false;renderAttendance();
+ $('loginRewardTitle').textContent='출석 확인';
+ $('loginRewardOptions').hidden=true;
+ const today=loginRewardDate();$('loginRewardResult').textContent=s.attendanceDay>=today?'오늘 출석 보상 지급 완료':'오늘 출석 전 · 로그인 시 보상 지급';
+ $('loginRewardClose').hidden=false;$('loginReward').hidden=false;$('loginRewardClose').focus();
+}
 function showLoginReward(){
  if(!loginRewardPending||!window.pyegupCloud?.ready||!$('offlineReward').hidden)return;
  const day=loginRewardDate();
  if(!$('loginReward').hidden)return;
- renderAttendance();const canChoose=s.loginRewardDay<day;
+ $('loginRewardTitle').textContent='오늘의 로그인 보상';renderAttendance();const canChoose=s.loginRewardDay<day;
  loginRewardRound=canChoose?{day,winner:Math.floor(Math.random()*3),chosen:false}:null;
  $('loginRewardOptions').hidden=!canChoose;
  $('loginRewardResult').textContent=canChoose?'변기 하나를 선택하세요. 황금 똥을 찾으면 마나 3개!':'오늘 출석 보상이 지급되었습니다.';
@@ -553,14 +557,15 @@ function chooseLoginReward(index){
  $('loginRewardClose').hidden=false;$('loginRewardClose').focus();
 }
 document.querySelectorAll('[data-login-card]').forEach((b,i)=>{b.onclick=()=>chooseLoginReward(i)});
-$('loginRewardClose').onclick=()=>hideLoginReward();
+$('attendanceBtn').onclick=showAttendanceOverview;
+$('loginRewardClose').onclick=()=>{hideLoginReward();maybeOpenStory()};
 function showOfflineReward(gained,seconds){
  const modal=$('offlineReward');if(!modal)return;
  $('offlineAmount').textContent='+'+fmt(gained)+' 짬';
  $('offlineDuration').textContent='자리 비운 시간: '+(seconds>=3600?Math.floor(seconds/3600)+'시간 '+Math.floor(seconds%3600/60)+'분':seconds>=60?Math.floor(seconds/60)+'분':'1분 미만');
  modal.hidden=false;
 }
-$('offlineClose').onclick=()=>{$('offlineReward').hidden=true;showLoginReward()};
+$('offlineClose').onclick=()=>{$('offlineReward').hidden=true;showLoginReward();maybeOpenStory()};
 function collectOfflineReward(seconds){
  const gained=Math.floor(autoGain()*seconds*OFFLINE);
  if(gained>0)earn(gained);
@@ -568,14 +573,14 @@ function collectOfflineReward(seconds){
  return gained;
 }
 let hiddenSince=document.hidden?Date.now():null;
-lastFrame=Date.now();setInterval(()=>{const now=Date.now(),dt=Math.min(5,(now-lastFrame)/1000);lastFrame=now;if(document.hidden)return;tickBonus(now);updateBonusUI();if(lastTap&&now-lastTap>650&&streak>0){streak=Math.max(0,streak-24*dt);updateComboUI();$('tapIncome').textContent=fmt(bonusTapGain())}earn(autoGain()*dt);if(now-renderAt>950){render();maybeOpenStory()}},200);
-setInterval(()=>{if(!document.hidden)save()},15000);document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hiddenSince=Date.now()}else{const now=Date.now(),away=Math.max(0,(now-(hiddenSince??s.last))/1000);if(away>5)collectOfflineReward(away);hiddenSince=null;lastFrame=now;render();save()}});window.addEventListener('pagehide',save);resetBonusClock();render();markPreviouslyUnlockedStories();save();
+lastFrame=Date.now();setInterval(()=>{const now=Date.now(),dt=Math.min(5,(now-lastFrame)/1000);lastFrame=now;if(document.hidden)return;tickBonus(now);updateBonusUI();if(lastTap&&now-lastTap>650&&streak>0){streak=Math.max(0,streak-24*dt);updateComboUI();$('tapIncome').textContent=fmt(bonusTapGain())}earn(autoGain()*dt);if(now-renderAt>950)render()},200);
+setInterval(()=>{if(!document.hidden)save()},15000);document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hiddenSince=Date.now()}else{const now=Date.now(),away=Math.max(0,(now-(hiddenSince??s.last))/1000);if(away>5)collectOfflineReward(away);hiddenSince=null;lastFrame=now;render();save()}});window.addEventListener('pagehide',save);resetBonusClock();render();save();
 
 /* Account bridge: Firebase authentication and cloud sync are initialized separately. */
 window.pyegupAccount={
  getLocal:()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}},
- loadCloud:(data,preserveRewardDay=false)=>{if(!data||typeof data!=='object')return;stopAdminTest();const previousRewardDay=s.loginRewardDay,previousAttendanceDay=s.attendanceDay,previousAttendanceCount=s.attendanceCount;localStorage.setItem(KEY,JSON.stringify(data));s=load();if(preserveRewardDay){s.loginRewardDay=previousRewardDay;s.attendanceDay=previousAttendanceDay;s.attendanceCount=previousAttendanceCount;}const away=Math.max(0,Math.min(MAX_AWAY,(Date.now()-s.last)/1000));collectOfflineReward(away);s.last=Date.now();streak=0;lastFrame=Date.now();resetBonusClock();render();markPreviouslyUnlockedStories();window.pyegupCloud?.queueSave?.(structuredClone(s))},
- resetForAccount:()=>{hideLoginReward();setAdminAllowed(false);$('offlineReward').hidden=true;resetBonusClock();s=initial();markPreviouslyUnlockedStories();streak=0;lastFrame=Date.now();render()},
+ loadCloud:(data,preserveRewardDay=false)=>{if(!data||typeof data!=='object')return;storyPage=null;renderStoryViewer();stopAdminTest();const previousRewardDay=s.loginRewardDay,previousAttendanceDay=s.attendanceDay,previousAttendanceCount=s.attendanceCount;localStorage.setItem(KEY,JSON.stringify(data));s=load();if(preserveRewardDay){s.loginRewardDay=previousRewardDay;s.attendanceDay=previousAttendanceDay;s.attendanceCount=previousAttendanceCount;}const away=Math.max(0,Math.min(MAX_AWAY,(Date.now()-s.last)/1000));collectOfflineReward(away);s.last=Date.now();streak=0;lastFrame=Date.now();resetBonusClock();render();window.pyegupCloud?.queueSave?.(structuredClone(s))},
+ resetForAccount:()=>{storyPage=null;renderStoryViewer();hideLoginReward();setAdminAllowed(false);$('offlineReward').hidden=true;resetBonusClock();s=initial();streak=0;lastFrame=Date.now();render()},
  snapshot:()=>structuredClone(adminTestOriginal||s),
  offerLoginReward,hideLoginReward,setAdminAllowed,
  saveNow:()=>save()

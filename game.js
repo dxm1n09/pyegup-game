@@ -359,7 +359,7 @@ function displayStory(container){
 }
 function maybeOpenStory(){
  if(storyPage||document.hidden||!window.pyegupCloud?.ready||!$('authGate').hidden||!$('offlineReward').hidden||$('settings').open||$('pvpDialog')?.open||loginRewardPending||!$('loginReward').hidden||!s?.stats?.peakLevel)return;
- const next=storyChapters.findIndex((chapter,i)=>s.stats.peakLevel>=chapter.level&&!s.storyRead.includes(i)&&!storySessionShown.has(i));
+ const next=storyChapters.findIndex((chapter,i)=>s.stats.peakLevel>=chapter.level&&!s.storyRead.includes(i)&&!s.storyShown.includes(i)&&!storySessionShown.has(i));
  if(next<0){
   if(loginStorySequence){loginStorySequence=false;offerLoginReward()}
   return;
@@ -368,7 +368,7 @@ function maybeOpenStory(){
  if(!s.storyShown.includes(next))s.storyShown.push(next);
  storyPage={chapter:next,scene:0};
  renderStoryViewer();
- save();
+ save();void window.pyegupCloud?.flushNow?.();
 }
 function beginLoginStory(){
  storyPage=null;storySessionShown.clear();loginStorySequence=true;renderStoryViewer();

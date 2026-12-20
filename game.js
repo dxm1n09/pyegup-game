@@ -296,6 +296,7 @@ function updateRecords(){
 }
 function recordAndSaveAchievements(){if(updateRecords()>0){save();if(!adminUnlimited())void window.pyegupCloud?.flushNow?.()}}
 const achievementDefs=[
+ ['secret-reset','숨겨진 초기화 버튼 찾기','서버 전체에서 단 한 번 사용할 수 있는 전체 초기화 요청 버튼을 찾아보세요.',()=>false,5],
  ['first-tap','첫 짬','누적 터치 1회',()=>s.stats.lifetimeTaps>=1,1],
  ['tap-100','손가락 훈련','누적 터치 100회',()=>s.stats.lifetimeTaps>=100,2],
  ['tap-1000','터치 장인','누적 터치 1,000회',()=>s.stats.lifetimeTaps>=1000,4],
@@ -526,7 +527,9 @@ function reactToCharacterTouch(target){
 }
 $('play').addEventListener('pointerdown',e=>{if(e.target.closest('a, input, select, textarea, button:not(#tap)'))return;e.preventDefault();reactToCharacterTouch(e.target);tap(e)});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;tab=b.dataset.tab;if(tab==='ranking')window.pyegupCloud?.refreshLeaderboard?.();document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));render()});
+let sharePressCount=0;
 $('shareBtn').onclick=async()=>{
+ if(window.pyegupCloud?.ready){sharePressCount++;if(sharePressCount>=5){sharePressCount=0;if(await window.pyegupCloud.revealReset?.())return}}
  const url='https://dxm1n09.github.io/pyegup-game/';
  try{
   if(navigator.share){await navigator.share({title:'폐급 키우기 · 기숙사 편',text:'폐급 키우기 같이 하자!',url});}
@@ -625,7 +628,9 @@ window.pyegupAccount={
  getLocal:()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}},
  clearDeletedAccount:()=>{window.pyegupAccount.resetForAccount();try{localStorage.removeItem(KEY);localStorage.removeItem(OLD)}catch{}},
  loadCloud:(data,preserveRewardDay=false)=>{if(!data||typeof data!=='object')return;storyPage=null;renderStoryViewer();stopAdminTest();const previousRewardDay=s.loginRewardDay,previousAttendanceDay=s.attendanceDay,previousAttendanceCount=s.attendanceCount,previousPvp=s.pvpRewardsApplied;localStorage.setItem(KEY,JSON.stringify(data));s=load();if(preserveRewardDay){s.loginRewardDay=previousRewardDay;s.attendanceDay=previousAttendanceDay;s.attendanceCount=previousAttendanceCount;s.pvpRewardsApplied=previousPvp;}const away=Math.max(0,Math.min(MAX_AWAY,(Date.now()-s.last)/1000));collectOfflineReward(away);s.last=Date.now();streak=0;lastFrame=Date.now();resetBonusClock();render();window.pyegupCloud?.queueSave?.(structuredClone(s))},
- resetForAccount:()=>{storyPage=null;renderStoryViewer();hideLoginReward();setAdminAllowed(false);$('offlineReward').hidden=true;resetBonusClock();s=initial();streak=0;lastFrame=Date.now();render()},
+ resetForAccount:()=>{sharePressCount=0;storyPage=null;renderStoryViewer();hideLoginReward();setAdminAllowed(false);$('offlineReward').hidden=true;resetBonusClock();s=initial();streak=0;lastFrame=Date.now();render()},
+ discoverReset:()=>{if(adminUnlimited())return false;if(!s.achievements.includes('secret-reset')){s.achievements.push('secret-reset');showAchievementNotice(1);save();render();void window.pyegupCloud?.flushNow?.();}return true;},
+ resetShareCounter:()=>{sharePressCount=0},
  snapshot:()=>structuredClone(adminTestOriginal||s),
  applyPvpRewards:(total)=>{if(adminUnlimited()||!Number.isSafeInteger(total)||total<0)return false;const delta=total-s.pvpRewardsApplied;if(delta<=0)return false;s.pvpRewardsApplied=total;s.mana+=delta;save();render();msg("PvP 승리 보상: 보석 "+delta+"개 획득!");return true;},
  beginLoginStory,endLoginStory,offerLoginReward,hideLoginReward,setAdminAllowed,

@@ -10,7 +10,7 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
  message('Supabase 연결 설정이 필요합니다. 관리자가 supabase-config.js를 설정해야 합니다.');lock(true);
 }else{
  const sb=createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
- let uid=null,ready=false,pending=null,timer=null,saving=Promise.resolve(),activeVersion=0,username='',nickname=null,authNotice='',isAdmin=false,deletingAccount=false,nicknameRemaining=0,nicknameBusy=false;
+ let uid=null,ready=false,pending=null,timer=null,saving=Promise.resolve(),activeVersion=0,username='',nickname=null,authNotice='',isAdmin=false,deletingAccount=false,nicknameRemaining=0,nicknameBusy=false,gameEpoch=0,resetState=null,resetBusy=false,resetRevealed=false;
  const emailFor=name=>name+'@'+cfg.authDomain;
  async function refreshLeaderboard(){if(!uid||!ready)return;const {data,error}=await sb.from('game_leaderboard').select('username,nickname,net_worth,growth_per_second,updated_at').limit(1000);if(error){window.pyegupLeaderboard?.setError(error.message);return}window.pyegupLeaderboard?.setRows((data||[]).map(row=>({...row,username:row.nickname||row.username,net_worth:Number(row.net_worth),growth_per_second:Number(row.growth_per_second)})))}
  const validName=name=>/^[a-z][a-z0-9_]{3,19}$/.test(name);
@@ -18,19 +18,19 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
  function paintNickname(value,remaining){nickname=validNickname(value)?value:username;nicknameRemaining=Number.isInteger(remaining)?Math.max(0,Math.min(3,remaining)):0;const header=el('headerNickname');header.textContent=nickname||'';header.title=nickname||'';header.hidden=!nickname;el('nicknameSettings').hidden=!uid;el('nicknameInput').value=nickname||'';el('nicknameRemaining').textContent='남은 변경 '+nicknameRemaining+'회 / 총 3회';el('nicknameChangeBtn').disabled=nicknameRemaining===0;el('nicknameInput').disabled=nicknameRemaining===0;}
  const validProfileName=name=>Array.from(name).length>=1&&Array.from(name).length<=30&&!/[\u0000-\u001f\u007f-\u009f]/.test(name);
  function queueSave(data){if(!ready||!uid)return;pending=data;clearTimeout(timer);timer=setTimeout(()=>void flush(),1800)}
- async function flush(){if(!ready||!uid||!pending)return saving;const data=pending,target=uid;pending=null;
- saving=saving.catch(()=>{}).then(async()=>{if(uid!==target||!ready)return;const {error}=await sb.from('game_saves').upsert({user_id:target,state:data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;const total=window.pyegupLeaderboard?.snapshot?.();if(total){const {error:rankErr}=await sb.from('game_leaderboard').upsert({user_id:target,username,nickname,net_worth:total.net_worth,growth_per_second:total.growth_per_second,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(rankErr)throw rankErr}}).catch(e=>{if(uid===target){pending=data;message('클라우드 저장 실패: '+e.message)}});return saving}
- window.pyegupCloud={get ready(){return ready},queueSave,flushNow:()=>{clearTimeout(timer);return flush()},refreshLeaderboard:()=>void refreshLeaderboard()};
+ async function flush(){if(!ready||!uid||!pending)return saving;const data=pending,target=uid,epoch=gameEpoch;pending=null;
+ saving=saving.catch(()=>{}).then(async()=>{if(uid!==target||!ready||epoch!==gameEpoch)return;const {error}=await sb.from('game_saves').upsert({user_id:target,reset_epoch:epoch,state:data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;if(uid!==target||!ready||epoch!==gameEpoch)return;const total=window.pyegupLeaderboard?.snapshot?.();if(total){const {error:rankErr}=await sb.from('game_leaderboard').upsert({user_id:target,reset_epoch:epoch,username,nickname,net_worth:total.net_worth,growth_per_second:total.growth_per_second,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(rankErr)throw rankErr}}).catch(e=>{if(uid===target&&epoch===gameEpoch){if(e.message?.includes('GAME_RESET_REQUIRED')){pending=null;void refreshResetInfo()}else{if(!pending)pending=data;message('클라우드 저장 실패: '+e.message)}}});return saving}
+ window.pyegupCloud={get ready(){return ready},queueSave,flushNow:()=>{clearTimeout(timer);return flush()},refreshLeaderboard:()=>void refreshLeaderboard(),revealReset};
  async function enter(user){const version=++activeVersion;ready=false;window.pyegupAccount.setAdminAllowed(false);window.pyegupAccount.hideLoginReward();window.pyegupAccount.endLoginStory();uid=user.id;username=(user.email||'').split('@')[0];nickname=null;lock(true);showAuthView('login');gate.hidden=false;message('계정 진행 상황 불러오는 중…');
  try{const approval=await sb.rpc('pyegup_approval_status');if(approval.error)throw approval.error;if(version!==activeVersion||uid!==user.id)return;
  if(approval.data?.status!=='approved'){authNotice=approval.data?.status==='rejected'?'가입 신청이 거절되었습니다. 관리자에게 문의하세요.':'가입 승인 대기 중입니다. 관리자가 수락한 뒤 로그인하세요.';message(authNotice);await sb.auth.signOut();return;}
  isAdmin=approval.data.admin===true;
- const [{data,error},verified]=await Promise.all([sb.from('game_saves').select('state').eq('user_id',user.id).maybeSingle(),sb.auth.getUser()]);if(error)throw error;if(version!==activeVersion||uid!==user.id)return;
+ const [{data,error},verified,resetResult]=await Promise.all([sb.from('game_saves').select('state,reset_epoch').eq('user_id',user.id).maybeSingle(),sb.auth.getUser(),sb.rpc('pyegup_reset_info')]);if(error)throw error;if(resetResult.error)throw resetResult.error;if(version!==activeVersion||uid!==user.id)return;
  const storedNickname=approval.data.nickname||(verified.data?.user?.id===user.id?verified.data.user:user).user_metadata?.game_nickname;paintNickname(storedNickname,approval.data.nickname_remaining);
- if(data?.state)window.pyegupAccount.loadCloud(data.state);else window.pyegupAccount.resetForAccount();
+ gameEpoch=resetResult.data.epoch;resetState=resetResult.data;resetRevealed=false;paintReset();if(data?.state&&data.reset_epoch===gameEpoch)window.pyegupAccount.loadCloud(data.state);else window.pyegupAccount.resetForAccount();if(gameEpoch>0)legacySave=null;
  importBtn.hidden=!legacySave;ready=true;window.pyegupAccount.setAdminAllowed(!verified.error&&verified.data?.user?.id===user.id&&verified.data.user.app_metadata?.pyegup_admin===true);queueSave(window.pyegupAccount.snapshot());gate.hidden=true;el('logoutBtn').textContent='로그아웃';message('클라우드 연결 완료');window.pyegupAccount.beginLoginStory();void refreshLeaderboard();void pvpRequest('idle');if(isAdmin)void refreshApprovals();
  }catch(e){message('클라우드 불러오기 실패: '+e.message+' — 데이터 보호를 위해 게임을 잠갔습니다.');ready=false;}finally{lock(false)} }
- async function exit(){resetPvp();isAdmin=false;window.pyegupAccount.setAdminAllowed(false);window.pyegupAccount.hideLoginReward();window.pyegupAccount.endLoginStory();++activeVersion;ready=false;uid=null;username='';nickname=null;paintNickname('',0);el('nicknameStatus').textContent='';pending=null;clearTimeout(timer);gate.hidden=false;importBtn.hidden=true;showAuthView('login');lock(false);message(authNotice||'게임 아이디와 비밀번호로 로그인하세요.')}
+ async function exit(){resetPvp();window.pyegupAccount.resetShareCounter();resetState=null;resetRevealed=false;gameEpoch=0;paintReset();isAdmin=false;window.pyegupAccount.setAdminAllowed(false);window.pyegupAccount.hideLoginReward();window.pyegupAccount.endLoginStory();++activeVersion;ready=false;uid=null;username='';nickname=null;paintNickname('',0);el('nicknameStatus').textContent='';pending=null;clearTimeout(timer);gate.hidden=false;importBtn.hidden=true;showAuthView('login');lock(false);message(authNotice||'게임 아이디와 비밀번호로 로그인하세요.')}
  sb.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(deletingAccount)return;if(event==='SIGNED_OUT')void exit();else if(event==='INITIAL_SESSION'||event==='SIGNED_IN'){if(session?.user&&(!ready||uid!==session.user.id))void enter(session.user);else if(!session?.user)void exit()}},0)});
  async function loginAccount(){
  const name=el('authEmail').value.trim().toLowerCase(),password=el('authPassword').value;
@@ -60,10 +60,62 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
  signup.onclick=()=>{el('registerId').value=el('authEmail').value.trim().toLowerCase();el('authPassword').value='';showAuthView('signup');message('새 계정 정보를 입력하세요.');el('registerId').focus()};
  back.onclick=()=>{el('authEmail').value=el('registerId').value.trim().toLowerCase();el('signupForm').reset();showAuthView('login');message('게임 아이디와 비밀번호로 로그인하세요.');el('authEmail').focus()};
  el('logoutBtn').onclick=async()=>{if(!confirm('로그아웃할까요?'))return;window.pyegupAccount.saveNow();clearTimeout(timer);await flush();await sb.auth.signOut();el('settings').close();window.pyegupAccount.resetForAccount()};
- const importOld=async()=>{if(!ready||!uid||!legacySave){alert('가져올 기존 저장 데이터가 없습니다.');return}
+ const importOld=async()=>{if(!ready||!uid||!legacySave||gameEpoch>0){alert('가져올 기존 저장 데이터가 없습니다.');return}
  if(!confirm('현재 계정의 클라우드 저장을 기존 기기 저장 데이터로 덮어쓸까요?'))return;
  window.pyegupAccount.loadCloud(legacySave,true);queueSave(window.pyegupAccount.snapshot());await flush();el('settings').close();message('기존 진행 상황 가져오기 완료')};
  importBtn.onclick=()=>void importOld();
+ function paintReset(){
+  el('secretResetPanel').hidden=!(ready&&resetRevealed&&resetState?.status==='unused');
+  el('globalResetReview').hidden=!(isAdmin&&resetState?.status==='pending');
+  el('globalResetRequester').textContent=resetState?.status==='pending'?'요청자: '+(resetState.requester||'사용자'):'';
+  el('settingsBtn').classList.toggle('reset-review-badge',isAdmin&&resetState?.status==='pending');
+ }
+ function applyResetInfo(info){
+  if(!info||!Number.isInteger(info.epoch)||info.epoch<gameEpoch)return;
+  if(resetState?.status&&resetState.status!=='unused'&&info.status==='unused')return;
+  if(['approved','rejected'].includes(resetState?.status)&&info.status==='pending')return;
+  const changed=info.epoch!==gameEpoch;resetState=info;
+  if(changed&&ready){
+   ready=false;pending=null;clearTimeout(timer);gameEpoch=info.epoch;resetRevealed=false;legacySave=null;importBtn.hidden=true;resetPvp();
+   if(el('settings').open)el('settings').close();
+   window.pyegupAccount.clearDeletedAccount();window.pyegupAccount.setAdminAllowed(isAdmin);window.pyegupLeaderboard?.setRows?.([]);
+   ready=true;window.pyegupAccount.saveNow();window.pyegupAccount.beginLoginStory();
+   el('message').textContent='관리자 승인으로 모든 게임 진행이 초기화되었습니다.';void refreshLeaderboard();
+  }else gameEpoch=info.epoch;
+  if(info.status!=='unused')resetRevealed=false;paintReset();
+ }
+ async function refreshResetInfo(){
+  if(!ready||!uid||resetBusy)return null;const target=uid,version=activeVersion;
+  const {data,error}=await sb.rpc('pyegup_reset_info');
+  if(error||uid!==target||version!==activeVersion||!ready)return null;
+  applyResetInfo(data);return data;
+ }
+ async function revealReset(){
+  if(!ready||!uid)return false;
+  const info=await refreshResetInfo();if(!info){el('message').textContent='서버 상태를 확인하지 못했습니다.';return true}
+  if(info.status!=='unused'){el('message').textContent='서버 전체 초기화 요청은 이미 사용되었습니다.';return true}
+  resetRevealed=true;paintReset();window.pyegupAccount.discoverReset();if(!el('settings').open)el('settings').showModal();return true;
+ }
+ el('secretResetRequest').onclick=async()=>{
+  if(!ready||resetBusy||resetState?.status!=='unused')return;
+  if(!confirm('서버 전체에서 단 한 번만 사용할 수 있는 초기화 요청을 관리자에게 보낼까요? 관리자 승인 전에는 아무 데이터도 삭제되지 않습니다.'))return;
+  resetBusy=true;const target=uid;el('secretResetRequest').disabled=true;
+  try{const {data,error}=await sb.rpc('pyegup_request_reset');if(error)throw error;if(uid!==target)return;applyResetInfo(data);alert('초기화 요청 상태: '+(data.status==='pending'?'관리자 승인 대기':data.status==='approved'?'승인 완료':'거절'))}
+  catch(e){alert('요청 실패: '+e.message)}finally{resetBusy=false;el('secretResetRequest').disabled=false}
+ };
+ async function reviewReset(accept){
+  if(!ready||!isAdmin||resetBusy||resetState?.status!=='pending')return;
+  if(accept){if(prompt('모든 계정의 게임 진행을 초기화합니다. 계정 정보는 유지됩니다. 실행하려면 초기화라고 입력하세요.')!=='초기화')return;if(!confirm('정말 모든 플레이어의 게임 진행을 삭제할까요?'))return}
+  else if(!confirm('요청을 거절할까요? 이 서버에서는 이후 다시 요청할 수 없습니다.'))return;
+  resetBusy=true;const target=uid;el('approveGlobalReset').disabled=true;el('rejectGlobalReset').disabled=true;
+  try{const {data,error}=await sb.rpc('pyegup_review_reset',{p_accept:accept,p_confirm:accept?'RESET ALL':''});if(error)throw error;if(uid!==target)return;applyResetInfo(data);if(!accept)alert('초기화 요청을 거절했습니다.')}
+  catch(e){alert('처리 실패: '+e.message)}finally{resetBusy=false;el('approveGlobalReset').disabled=false;el('rejectGlobalReset').disabled=false}
+ }
+ el('approveGlobalReset').onclick=()=>void reviewReset(true);
+ el('rejectGlobalReset').onclick=()=>void reviewReset(false);
+ el('settingsBtn').addEventListener('click',()=>void refreshResetInfo());
+ setInterval(()=>{if(ready)void refreshResetInfo()},10000);
+
  async function refreshNickname(){
   if(!ready||!uid||nicknameBusy)return;const target=uid;
   const {data,error}=await sb.rpc('pyegup_approval_status');

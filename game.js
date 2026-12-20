@@ -17,7 +17,62 @@ function loadFriendPortrait(i,el){
   el.append(img);
 }
 
-function renderDormFriends(){const layer=$('dormFriends');if(!layer)return;const owned=friendNames.map((name,i)=>({name,i,level:s.friends[i]})).filter(f=>f.level>0);const key=owned.map(f=>f.i).join(',');if(layer.dataset.friends===key)return;layer.dataset.friends=key;layer.replaceChildren();owned.forEach(({name,i},position)=>{const el=document.createElement('span');el.className='dormFriend';el.setAttribute('role','img');el.setAttribute('aria-label',name+' 친구');el.title=name;const img=document.createElement('span');img.className='dormFriendImage';img.style.imageRendering='auto';if(i===12){img.style.backgroundImage="url('assets/characters/cha-jihoon.jpg?v=1')";img.style.backgroundSize='contain';img.style.backgroundPosition='center'}else{img.style.backgroundPosition=`${(i%4)*100/3}% ${Math.floor(i/4)*25}%`;}el.append(img);loadFriendPortrait(i,img);const col=position%4;const row=Math.floor(position/4);el.style.left=(5+col*24)+'%';el.style.bottom=(4+row*18)+'%';el.style.animationDelay=((position%5)*-.31)+'s';layer.append(el)})}
+/* Stable, irregular placements. Reserve a central rectangle for either Jinsu portrait. */
+const DORM_ANCHORS=[[.12,.43],[.84,.50],[.24,.76],[.78,.79],[.27,.18],[.73,.14],[.93,.25],[.08,.88],[.49,.87],[.94,.88],[.06,.17],[.48,.10],[.97,.64],[.30,.93],[.14,.61],[.65,.94],[.52,.32]];
+function planDormFriends(width,height,count,mainW,mainH){
+ if(width<40||height<70||count<1)return [];
+ const inset=8,top=Math.min(52,height*.15),bottom=height-10,gap=9;
+ const reserve={x:(width-mainW)/2-12,y:(height-mainH)/2-12,w:mainW+24,h:mainH+24};
+ const baseW=Math.min(76,Math.max(40,width*.14)),baseH=Math.min(91,Math.max(49,height*.17));
+ const intersects=(a,b,padding)=>a.x<b.x+b.w+padding&&a.x+a.w+padding>b.x&&a.y<b.y+b.h+padding&&a.y+a.h+padding>b.y;
+ for(let scale=1;scale>=.34;scale-=.07){
+  const w=Math.round(baseW*scale),h=Math.round(baseH*scale),maxX=width-inset-w,maxY=bottom-h;
+  if(maxX<inset||maxY<top)continue;
+  const placed=[];
+  for(let i=0;i<count;i++){
+   let seed=((i+1)*2654435761)>>>0;
+   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+   const anchor=DORM_ANCHORS[i%DORM_ANCHORS.length],preferred={x:inset+(maxX-inset)*anchor[0],y:top+(maxY-top)*anchor[1]};
+   let best=null,bestScore=Infinity;
+   const consider=(x,y)=>{
+    const candidate={x,y,w,h};
+    if(intersects(candidate,reserve,gap)||placed.some(other=>intersects(candidate,other,gap)))return;
+    const score=(x-preferred.x)**2+(y-preferred.y)**2;
+    if(score<bestScore){best=candidate;bestScore=score}
+   };
+   consider(preferred.x,preferred.y);
+   for(let n=0;n<260;n++)consider(inset+(maxX-inset)*random(),top+(maxY-top)*random());
+   if(!best){for(let yy=top;yy<=maxY;yy+=5)for(let xx=inset;xx<=maxX;xx+=5)consider(xx,yy)}
+   if(!best)break;
+   placed.push(best);
+  }
+  if(placed.length===count)return placed;
+ }
+ return [];
+}
+function renderDormFriends(){
+ const layer=$('dormFriends');if(!layer)return;
+ const owned=friendNames.map((name,i)=>({name,i,level:s.friends[i]})).filter(f=>f.level>0);
+ const key=owned.map(f=>f.i).join(',');
+ if(layer.dataset.friends!==key){
+  layer.dataset.friends=key;layer.dataset.layout='';layer.replaceChildren();
+  owned.forEach(({name,i},position)=>{
+   const el=document.createElement('span');el.className='dormFriend';el.setAttribute('role','img');el.setAttribute('aria-label',name+' 친구');el.title=name;
+   const img=document.createElement('span');img.className='dormFriendImage';img.style.imageRendering='auto';
+   el.append(img);loadFriendPortrait(i,img);el.style.animationDelay=((position%5)*-.31)+'s';layer.append(el);
+  });
+ }
+ const width=layer.clientWidth,height=layer.clientHeight;if(width<40||height<70)return;
+ const mobile=window.innerWidth<=520,mainW=mobile?Math.min(115,Math.max(75,width*.25)):Math.min(145,Math.max(80,width*.27)),mainH=mobile?135:170;
+ const layoutKey=[key,width,height,mobile].join('|');if(layer.dataset.layout===layoutKey)return;
+ const positions=planDormFriends(width,height,owned.length,mainW,mainH);
+ layer.dataset.layout=layoutKey;
+ Array.from(layer.children).forEach((el,i)=>{
+  const p=positions[i];el.hidden=!p;if(!p)return;
+  el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.bottom='auto';el.style.width=p.w+'px';el.style.height=p.h+'px';
+ });
+}
+
 
 const friendPrices=[1e4,5e4,1e5,5e5,1e6,5e6,1e7,5e7,1e8,1e10,5e10,1e11,1e12,1e13,1e14,1e15,5e17];
 const friendBonuses=[5,7,10,14,19,25,40,80,200,600,1000,1500,2000,2500,3000,4000,5000];

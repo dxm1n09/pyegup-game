@@ -491,3 +491,17 @@ html body .app .play .bonus-portrait,html body .app .play #bonusPortrait{display
 .login-reward-options button.reward-win{background:#ffe699;color:#563b00}
 .login-reward-options .reward-win .poop-glyph{filter:grayscale(1) sepia(1) saturate(9) hue-rotate(8deg) brightness(1.6) drop-shadow(0 0 3px #d99c00)}
 .floatJam{gap:0!important}
+
+/* Separate login and signup forms. */
+.authCard form[hidden]{display:none!important}
+.authCard form label small{font-weight:400;font-size:12px;color:#655840}
+.authCard form label{margin:10px 0}
+.authCard #authStatus{min-height:18px;margin:0 0 10px;line-height:1.4;overflow-wrap:anywhere}
+.authCard #signupForm .authButtons{margin-top:14px}
+.authCard #backToLoginBtn{background:#e7d6ae!important;color:#302719!important}
+.authCard #signupForm .authHelp{margin:12px 0 0;font-size:12px}
+.authCard{max-height:calc(100dvh - 32px);overflow-y:auto}
+
+/* Friend layout coordinates are calculated against the scene and central portrait. */
+.dormFriend[hidden]{display:none!important}
+.play .dormFriend{bottom:auto;will-change:transform}

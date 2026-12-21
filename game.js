@@ -281,8 +281,16 @@ function updateBonusUI(){updateGemUI();const active=bonusActive();const badge=$(
 
 const friendIncome=()=>s.friends.reduce((m,l,i)=>m+(l?friendPrices[i]/100*Math.pow(1.12,l-1)*l:0),0);
 const autoGain=()=>safe(Math.floor(friendIncome()*bonusRelic('auto')*permanent()));
-const ASSET_RATE_PER_SECOND=.0000005; // 0.00005 percent of purchase price / second
-const assetValue=(category,i,price,time=Date.now())=>safe(price+price*ASSET_RATE_PER_SECOND*Math.max(0,(time-(s.assetBoughtAt?.[category]?.[i]||time))/1000));
+const ASSET_RATE_PER_SECOND=.0000001; // 0.00001 percent of purchase price / second
+const ASSET_PREVIOUS_RATE=.0000005;
+const ASSET_RATE_CHANGED_AT=1797829120156; // Preserve appreciation earned before the rebalance.
+function assetAppreciation(boughtAt,time=Date.now()){
+ const start=Number(boughtAt)||time;
+ const oldSeconds=Math.max(0,(Math.min(time,ASSET_RATE_CHANGED_AT)-start)/1000);
+ const newSeconds=Math.max(0,(time-Math.max(start,ASSET_RATE_CHANGED_AT))/1000);
+ return oldSeconds*ASSET_PREVIOUS_RATE+newSeconds*ASSET_RATE_PER_SECOND;
+}
+const assetValue=(category,i,price,time=Date.now())=>safe(price*(1+assetAppreciation(s.assetBoughtAt?.[category]?.[i],time)));
 
 const catalogGroups=[
  ['friends','친구',friendNames],['zones','학교 구역',zoneNames],['collect','수집품',collectibleNames],
@@ -338,10 +346,19 @@ const achievementDefs=[
 ];
 function worthAt(time=Date.now()){
  const ownedValue=(group,prices)=>s[group].reduce((total,i)=>total+assetValue(group,i,prices[i],time),0);
- const zones=Object.entries(s.zones).reduce((a,[i,t])=>a+zonePrices[i]*(1+ASSET_RATE_PER_SECOND*Math.max(0,(time-t)/1000)),0);
- const collect=Object.entries(s.collect).reduce((a,[i,t])=>a+collectiblePrices[i]*(1+ASSET_RATE_PER_SECOND*Math.max(0,(time-t)/1000)),0);
+ const zones=Object.entries(s.zones).reduce((a,[i,t])=>a+zonePrices[i]*(1+assetAppreciation(t,time)),0);
+ const collect=Object.entries(s.collect).reduce((a,[i,t])=>a+collectiblePrices[i]*(1+assetAppreciation(t,time)),0);
  const gifts=s.gifts.reduce((a,i)=>a+giftPrices[i],0);
  return safe(s.money+zones+collect+gifts+ownedValue('clubs',clubPrices)+ownedValue('places',placePrices)+ownedValue('power',powerPrices));
+}
+function leaderboardAssetGrowth(row,now){
+ const updated=new Date(row.updated_at).getTime();
+ if(updated<ASSET_RATE_CHANGED_AT){
+  const before=Math.max(0,Math.min(now,ASSET_RATE_CHANGED_AT)-updated)/1000;
+  const after=Math.max(0,now-ASSET_RATE_CHANGED_AT)/1000;
+  return row.growth_per_second*(before+after*ASSET_RATE_PER_SECOND/ASSET_PREVIOUS_RATE);
+ }
+ return row.growth_per_second*Math.max(0,now-updated)/1000;
 }
 function leaderboardSnapshot(){
  if(adminTestRanking)return {...adminTestRanking};
@@ -460,7 +477,7 @@ function showLeaderboard(container){
  button.onclick=()=>{leaderboardRequested=true;window.pyegupCloud?.refreshLeaderboard?.()};container.append(button);
  if(leaderboardError)displayRow(container,'순위표 연결 오류',leaderboardError);
  if(!leaderboardRows.length){displayRow(container,'순위 데이터 없음','계정별 클라우드 동기화 후 표시됩니다.');return}
- const now=Date.now(),rows=leaderboardRows.map(row=>({...row,calculated:row.net_worth+Math.max(0,(now-new Date(row.updated_at).getTime())/1000)*row.growth_per_second})).sort((a,b)=>b.calculated-a.calculated);
+ const now=Date.now(),rows=leaderboardRows.map(row=>({...row,calculated:row.net_worth+leaderboardAssetGrowth(row,now)})).sort((a,b)=>b.calculated-a.calculated);
  rows.slice(0,100).forEach((row,i)=>displayRow(container,(i+1)+'위 · '+row.username,fmt(row.calculated)+' 짬'));
 }
 window.pyegupLeaderboard={
@@ -484,8 +501,8 @@ function drawItems(){const el=$('items');el.replaceChildren();$('panelTitle').te
  addItem('정신 차리기 · Lv.'+level(),'강화할 때마다 정신 차리기 레벨 +1 · 터치 기본 수익 '+fmt(baseTap())+' 짬','강화 '+fmt(tapCost()),()=>actionBuy(tapCost(),()=>s.tapLevel++,'정신 차리기'),!canAfford(tapCost()));
 
  }else if(tab==='friends')friendNames.forEach((name,i)=>{const l=s.friends[i],unlocked=i===0||s.friends[i-1]>=10,price=friendCost(i);addItem(unlocked?(i+1)+'. '+name+' · Lv.'+l:(i+1)+'. ???',unlocked?`자동 수익 · Lv.20 터치 +${friendBonuses[i]}% · Lv.30 선물 해금`:'앞 친구 Lv.10 필요',unlocked?(l>0?'레벨업 ':'영입 ')+fmt(price):'🔒 미해금',()=>actionBuy(price,()=>s.friends[i]++,'친구 강화'),!unlocked||!canAfford(price),unlocked?friendImages[i]:'locked')});
- else if(tab==='zones')zoneNames.forEach((name,i)=>{const owned=s.zones[i],value=owned?zonePrices[i]+zonePrices[i]*ASSET_RATE_PER_SECOND*Math.max(0,(Date.now()-owned)/1000):0;addItem(name,owned?'현재 매각 가치 '+fmt(value)+' 짬 · 초당 +'+fmt(zonePrices[i]*ASSET_RATE_PER_SECOND):'구매가 '+fmt(zonePrices[i])+' 짬 · 초당 가치 +'+fmt(zonePrices[i]*ASSET_RATE_PER_SECOND),owned?'매각 '+fmt(value):'구매 '+fmt(zonePrices[i]),()=>{if(owned){earn(value);s.stats.sales++;delete s.zones[i];msg(name+' 매각 완료');save();render()}else actionBuy(zonePrices[i],()=>s.zones[i]=Date.now(),name+' 구매')},!owned&&!canAfford(zonePrices[i]))});
- else if(tab==='collect')collectibleNames.forEach((name,i)=>{const owned=s.collect[i],value=owned?collectiblePrices[i]*(1+Math.max(0,(Date.now()-owned)/1000)*ASSET_RATE_PER_SECOND):0;addItem(name,owned?'매각 가치 '+fmt(value)+' 짬 · 초당 +'+fmt(collectiblePrices[i]*ASSET_RATE_PER_SECOND):'구매가 '+fmt(collectiblePrices[i])+' 짬 · 초당 가치 +'+fmt(collectiblePrices[i]*ASSET_RATE_PER_SECOND),owned?'매각 '+fmt(value):'구매 '+fmt(collectiblePrices[i]),()=>{if(owned){earn(value);s.stats.sales++;delete s.collect[i];msg(name+' 매각 완료');save();render()}else actionBuy(collectiblePrices[i],()=>s.collect[i]=Date.now(),name+' 구매')},!owned&&!canAfford(collectiblePrices[i]))});
+ else if(tab==='zones')zoneNames.forEach((name,i)=>{const owned=s.zones[i],value=owned?zonePrices[i]*(1+assetAppreciation(owned)):0;addItem(name,owned?'현재 매각 가치 '+fmt(value)+' 짬 · 초당 +'+fmt(zonePrices[i]*ASSET_RATE_PER_SECOND):'구매가 '+fmt(zonePrices[i])+' 짬 · 초당 가치 +'+fmt(zonePrices[i]*ASSET_RATE_PER_SECOND),owned?'매각 '+fmt(value):'구매 '+fmt(zonePrices[i]),()=>{if(owned){earn(value);s.stats.sales++;delete s.zones[i];msg(name+' 매각 완료');save();render()}else actionBuy(zonePrices[i],()=>s.zones[i]=Date.now(),name+' 구매')},!owned&&!canAfford(zonePrices[i]))});
+ else if(tab==='collect')collectibleNames.forEach((name,i)=>{const owned=s.collect[i],value=owned?collectiblePrices[i]*(1+assetAppreciation(owned)):0;addItem(name,owned?'매각 가치 '+fmt(value)+' 짬 · 초당 +'+fmt(collectiblePrices[i]*ASSET_RATE_PER_SECOND):'구매가 '+fmt(collectiblePrices[i])+' 짬 · 초당 가치 +'+fmt(collectiblePrices[i]*ASSET_RATE_PER_SECOND),owned?'매각 '+fmt(value):'구매 '+fmt(collectiblePrices[i]),()=>{if(owned){earn(value);s.stats.sales++;delete s.collect[i];msg(name+' 매각 완료');save();render()}else actionBuy(collectiblePrices[i],()=>s.collect[i]=Date.now(),name+' 구매')},!owned&&!canAfford(collectiblePrices[i]))});
  else if(tab==='gifts')giftNames.forEach((name,i)=>{const owned=s.gifts.includes(i),unlock=s.friends[i]>=30;addItem(unlock?friendNames[i]+' · '+name:(i+1)+'. ???',unlock?`터치 보너스 +${giftBonuses[i]}%`:'??? · 해당 친구 Lv.30 달성 시 공개',!unlock?'???':owned?'보유 중':'구매 '+fmt(giftPrices[i]),()=>actionBuy(giftPrices[i],()=>s.gifts.push(i),name+' 획득'),owned||!unlock||!canAfford(giftPrices[i]))});
  else if(tab==='clubs'||tab==='places'||tab==='power'){
  const names=tab==='clubs'?clubNames:tab==='places'?placeNames:powerNames,prices=tab==='clubs'?clubPrices:tab==='places'?placePrices:powerPrices;

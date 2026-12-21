@@ -197,7 +197,7 @@ const bonusRelic=kind=>relics.reduce((m,r,i)=>s.relics.includes(i)&&(r.type===ki
 const friendTapBonus=()=>s.friends.reduce((m,l,i)=>m+(l>=20?friendBonuses[i]/100:0),1);
 const giftTapBonus=()=>s.gifts.reduce((m,i)=>m+giftBonuses[i]/100,1);
 // Earlier rebirths reward restarting; later increases flatten to avoid unlimited doubling.
-const prestigeGoal=(count=s.prestiges)=>150+50*count;
+const prestigeGoal=()=>150;
 const prestigeMultiplier=count=>Math.pow(2,Math.min(3,count))+Math.max(0,count-3);
 const permanent=()=>prestigeMultiplier(s.prestiges);
 const tapGain=()=>safe(Math.floor(baseTap()*friendTapBonus()*giftTapBonus()*bonusRelic('tap')*permanent()));
@@ -530,7 +530,7 @@ function drawItems(){const el=$('items');el.replaceChildren();$('panelTitle').te
  const b=document.createElement('button');b.className='bigbutton';b.textContent=s.relics.length>=relics.length?'모든 유물 보유 완료':'항아리 열기 · 보석 8개';b.disabled=s.mana<8||s.relics.length>=relics.length;b.onclick=()=>drawRelic();info.append(title,detail,b);jar.append(art,info);el.append(jar);
  relics.forEach((r,i)=>{const owned=s.relics.includes(i);addItem(r.name,`${r.type==='tap'?'터치':r.type==='auto'?'자동':'전체'} 수익 +${Math.round(r.bonus*100)}%`,owned?'보유 중':'항아리에서 획득',()=>{},true)});
  }else if(tab==='prestige'){
- const goal=prestigeGoal(),nextMultiplier=prestigeMultiplier(s.prestiges+1),can=level()>=goal;const p=document.createElement('p');p.className='note';p.textContent=`현재 레벨 ${fmt(level())} · 재입학 ${s.prestiges}회 · 영구 수익 ×${fmt(permanent())} → ×${fmt(nextMultiplier)}. 이번 재입학은 Lv.${fmt(goal)}부터 가능합니다. 재입학 시 짬, 친구, 구매한 콘텐츠와 일반 강화는 초기화되며 영구 배율, 도감 및 업적 기록과 보석은 유지됩니다.`;el.append(p);
+ const goal=prestigeGoal(),nextMultiplier=prestigeMultiplier(s.prestiges+1),can=level()>=goal;const p=document.createElement('p');p.className='note';p.textContent=`현재 레벨 ${fmt(level())} · 재입학 ${s.prestiges}회 · 영구 수익 ×${fmt(permanent())} → ×${fmt(nextMultiplier)}. 재입학 횟수와 관계없이 Lv.${fmt(goal)} 이상이면 언제든 재입학할 수 있습니다. 재입학 시 짬, 친구, 구매한 콘텐츠와 일반 강화는 초기화되며 영구 배율, 도감 및 업적 기록과 보석은 유지됩니다.`;el.append(p);
  const b=document.createElement('button');b.className='bigbutton';b.textContent=can?'재입학하기 · 영구 수익 ×'+fmt(nextMultiplier):'Lv.'+fmt(goal)+'에 해금';b.disabled=!can;b.onclick=()=>{if(level()<prestigeGoal())return;if(!confirm('재입학하면 현재 짬과 구매 콘텐츠가 초기화되며, 영구 수익 배율이 ×'+fmt(nextMultiplier)+'로 상승합니다. 계속할까요?'))return;const next=initial();next.total=s.total;next.prestiges=s.prestiges+1;next.bankRevision=s.bankRevision;next.mana=s.mana;next.pvpRewardsApplied=s.pvpRewardsApplied;next.manaTapBoostUntil=s.manaTapBoostUntil;next.manaAutoTapUntil=s.manaAutoTapUntil;next.manaAutoTapDone=s.manaAutoTapDone;next.loginRewardDay=s.loginRewardDay;next.attendanceDay=s.attendanceDay;next.attendanceCount=s.attendanceCount;next.history=structuredClone(s.history);next.stats=structuredClone(s.stats);next.storyRead=[...s.storyRead];next.storyShown=[...s.storyShown];next.achievements=[...s.achievements];next.achievementClaimed=[...s.achievementClaimed];s=next;streak=0;save();render();if(!adminUnlimited()&&s.prestiges%3===0)void window.pyegupCloud?.claimBank?.()};el.append(b);
  }
 }

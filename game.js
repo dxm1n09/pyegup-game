@@ -188,13 +188,18 @@ const fmt=n=>{
 };
 const safe=n=>Number.isFinite(n)?Math.max(0,n):Number.MAX_VALUE;
 const level=()=>s.tapLevel+1;
-const tapCost=()=>safe(Math.floor(10*Math.pow(1.18,s.tapLevel)));
+// Keep the original early growth curve, then make the LV.875 story finale attainable.
+const growthCostAtUpgrade=n=>safe(Math.floor(10*Math.pow(1.18,Math.min(n,299))*Math.pow(1.01,Math.max(0,n-299))));
+const tapCost=()=>growthCostAtUpgrade(s.tapLevel);
 const friendCost=i=>safe(Math.floor(friendPrices[i]*Math.pow(1.18,s.friends[i])));
 const baseTap=()=>((s.tapLevel+1)*(s.tapLevel+2)/2+1);
 const bonusRelic=kind=>relics.reduce((m,r,i)=>s.relics.includes(i)&&(r.type===kind||r.type==='all')?m*(1+r.bonus):m,1);
 const friendTapBonus=()=>s.friends.reduce((m,l,i)=>m+(l>=20?friendBonuses[i]/100:0),1);
 const giftTapBonus=()=>s.gifts.reduce((m,i)=>m+giftBonuses[i]/100,1);
-const permanent=()=>1+s.prestiges*.1;
+// Earlier rebirths reward restarting; later increases flatten to avoid unlimited doubling.
+const prestigeGoal=(count=s.prestiges)=>150+50*count;
+const prestigeMultiplier=count=>Math.pow(2,Math.min(3,count))+Math.max(0,count-3);
+const permanent=()=>prestigeMultiplier(s.prestiges);
 const tapGain=()=>safe(Math.floor(baseTap()*friendTapBonus()*giftTapBonus()*bonusRelic('tap')*permanent()));
 const BONUS_CYCLE=180000,BONUS_DURATION=10000;
 let bonusEndAt=0,bonusNextAt=Date.now()+BONUS_CYCLE,manualBonus=false;
@@ -279,7 +284,10 @@ function prepareTapPortrait(img){
 }
 function updateBonusUI(){updateGemUI();const active=bonusActive();const badge=$('bonusStatus');if(badge){badge.textContent='보너스 타임! 터치 ×1.5';badge.hidden=!active;badge.classList.toggle('active',active)}$('manaBoostStatus').hidden=!manaTapBoostActive();syncTapPortrait(active);const play=$('play');if(play)play.classList.toggle('bonus-active',active);const tap=$('tap');if(tap){let fx=tap.querySelector('.bonus-flames');if(active&&!fx){fx=document.createElement('span');fx.className='bonus-flames';fx.setAttribute('aria-hidden','true');for(let i=0;i<18;i++){const p=document.createElement('i');p.style.setProperty('--x',(5+Math.random()*90)+'%');p.style.setProperty('--dx',(Math.random()*50-25)+'px');p.style.setProperty('--delay',(-Math.random()*1.5)+'s');p.style.setProperty('--duration',(0.7+Math.random()*.8)+'s');p.style.setProperty('--size',(4+Math.random()*8)+'px');fx.append(p)}tap.append(fx)}else if(!active&&fx)fx.remove();}}
 
-const friendIncome=()=>s.friends.reduce((m,l,i)=>m+(l?friendPrices[i]/100*Math.pow(1.12,l-1)*l:0),0);
+// Protect the early game from an excessive wait while slowing late-game income.
+const friendBaseRate=i=>i<4?.005:i<9?.0025:.001;
+const friendIncomeAtLevel=(i,l)=>l?friendPrices[i]*friendBaseRate(i)*Math.pow(1.12,l-1)*l:0;
+const friendIncome=()=>s.friends.reduce((m,l,i)=>m+friendIncomeAtLevel(i,l),0);
 const autoGain=()=>safe(Math.floor(friendIncome()*bonusRelic('auto')*permanent()));
 const ASSET_RATE_PER_SECOND=.0000001; // 0.00001 percent of purchase price / second
 const ASSET_PREVIOUS_RATE=.0000005;
@@ -500,7 +508,7 @@ function drawItems(){const el=$('items');el.replaceChildren();$('panelTitle').te
  if(tab==='story'){displayStory(el)}else if(tab==='achievements'){displayAchievements(el)}else if(tab==='encyclopedia'){displayCatalog(el)}else if(tab==='ranking'){showLeaderboard(el)}else if(tab==='growth'){
  addItem('정신 차리기 · Lv.'+level(),'강화할 때마다 정신 차리기 레벨 +1 · 터치 기본 수익 '+fmt(baseTap())+' 짬','강화 '+fmt(tapCost()),()=>actionBuy(tapCost(),()=>s.tapLevel++,'정신 차리기'),!canAfford(tapCost()));
 
- }else if(tab==='friends')friendNames.forEach((name,i)=>{const l=s.friends[i],unlocked=i===0||s.friends[i-1]>=10,price=friendCost(i);addItem(unlocked?(i+1)+'. '+name+' · Lv.'+l:(i+1)+'. ???',unlocked?`자동 수익 · Lv.20 터치 +${friendBonuses[i]}% · Lv.30 선물 해금`:'앞 친구 Lv.10 필요',unlocked?(l>0?'레벨업 ':'영입 ')+fmt(price):'🔒 미해금',()=>actionBuy(price,()=>s.friends[i]++,'친구 강화'),!unlocked||!canAfford(price),unlocked?friendImages[i]:'locked')});
+ }else if(tab==='friends')friendNames.forEach((name,i)=>{const l=s.friends[i],unlocked=i===0||s.friends[i-1]>=10,price=friendCost(i);addItem(unlocked?(i+1)+'. '+name+' · Lv.'+l:(i+1)+'. ???',unlocked?`${l>0?'초당 수익':'Lv.1 초당 수익'} ${fmt(friendIncomeAtLevel(i,l||1)*bonusRelic('auto')*permanent())} 짬 · Lv.20 터치 +${friendBonuses[i]}% · Lv.30 선물 해금`:'앞 친구 Lv.10 필요',unlocked?(l>0?'레벨업 ':'영입 ')+fmt(price):'🔒 미해금',()=>actionBuy(price,()=>s.friends[i]++,'친구 강화'),!unlocked||!canAfford(price),unlocked?friendImages[i]:'locked')});
  else if(tab==='zones')zoneNames.forEach((name,i)=>{const owned=s.zones[i],value=owned?zonePrices[i]*(1+assetAppreciation(owned)):0;addItem(name,owned?'현재 매각 가치 '+fmt(value)+' 짬 · 초당 +'+fmt(zonePrices[i]*ASSET_RATE_PER_SECOND):'구매가 '+fmt(zonePrices[i])+' 짬 · 초당 가치 +'+fmt(zonePrices[i]*ASSET_RATE_PER_SECOND),owned?'매각 '+fmt(value):'구매 '+fmt(zonePrices[i]),()=>{if(owned){earn(value);s.stats.sales++;delete s.zones[i];msg(name+' 매각 완료');save();render()}else actionBuy(zonePrices[i],()=>s.zones[i]=Date.now(),name+' 구매')},!owned&&!canAfford(zonePrices[i]))});
  else if(tab==='collect')collectibleNames.forEach((name,i)=>{const owned=s.collect[i],value=owned?collectiblePrices[i]*(1+assetAppreciation(owned)):0;addItem(name,owned?'매각 가치 '+fmt(value)+' 짬 · 초당 +'+fmt(collectiblePrices[i]*ASSET_RATE_PER_SECOND):'구매가 '+fmt(collectiblePrices[i])+' 짬 · 초당 가치 +'+fmt(collectiblePrices[i]*ASSET_RATE_PER_SECOND),owned?'매각 '+fmt(value):'구매 '+fmt(collectiblePrices[i]),()=>{if(owned){earn(value);s.stats.sales++;delete s.collect[i];msg(name+' 매각 완료');save();render()}else actionBuy(collectiblePrices[i],()=>s.collect[i]=Date.now(),name+' 구매')},!owned&&!canAfford(collectiblePrices[i]))});
  else if(tab==='gifts')giftNames.forEach((name,i)=>{const owned=s.gifts.includes(i),unlock=s.friends[i]>=30;addItem(unlock?friendNames[i]+' · '+name:(i+1)+'. ???',unlock?`터치 보너스 +${giftBonuses[i]}%`:'??? · 해당 친구 Lv.30 달성 시 공개',!unlock?'???':owned?'보유 중':'구매 '+fmt(giftPrices[i]),()=>actionBuy(giftPrices[i],()=>s.gifts.push(i),name+' 획득'),owned||!unlock||!canAfford(giftPrices[i]))});
@@ -522,8 +530,8 @@ function drawItems(){const el=$('items');el.replaceChildren();$('panelTitle').te
  const b=document.createElement('button');b.className='bigbutton';b.textContent=s.relics.length>=relics.length?'모든 유물 보유 완료':'항아리 열기 · 보석 8개';b.disabled=s.mana<8||s.relics.length>=relics.length;b.onclick=()=>drawRelic();info.append(title,detail,b);jar.append(art,info);el.append(jar);
  relics.forEach((r,i)=>{const owned=s.relics.includes(i);addItem(r.name,`${r.type==='tap'?'터치':r.type==='auto'?'자동':'전체'} 수익 +${Math.round(r.bonus*100)}%`,owned?'보유 중':'항아리에서 획득',()=>{},true)});
  }else if(tab==='prestige'){
- const can=level()>=300;const p=document.createElement('p');p.className='note';p.textContent=`현재 레벨 ${fmt(level())} · 재입학 ${s.prestiges}회 · 영구 수익 배율 ×${permanent().toFixed(1)}. 레벨 300부터 재입학할 수 있습니다. 재입학하면 짬, 친구, 구매한 콘텐츠, 일반 강화가 초기화되고 영구 수익 +10%를 얻습니다. 재입학 보너스 수치는 임시 설정입니다.`;el.append(p);
- const b=document.createElement('button');b.className='bigbutton';b.textContent=can?'재입학하기 · 영구 수익 +10%':'레벨 300에 해금';b.disabled=!can;b.onclick=()=>{if(!confirm('재입학하면 현재 짬과 구매 콘텐츠가 초기화됩니다. 계속할까요?'))return;const next=initial();next.total=s.total;next.prestiges=s.prestiges+1;next.bankRevision=s.bankRevision;next.mana=s.mana;next.pvpRewardsApplied=s.pvpRewardsApplied;next.manaTapBoostUntil=s.manaTapBoostUntil;next.manaAutoTapUntil=s.manaAutoTapUntil;next.manaAutoTapDone=s.manaAutoTapDone;next.loginRewardDay=s.loginRewardDay;next.attendanceDay=s.attendanceDay;next.attendanceCount=s.attendanceCount;next.history=structuredClone(s.history);next.stats=structuredClone(s.stats);next.storyRead=[...s.storyRead];next.storyShown=[...s.storyShown];next.achievements=[...s.achievements];next.achievementClaimed=[...s.achievementClaimed];s=next;streak=0;save();render();if(!adminUnlimited()&&s.prestiges%3===0)void window.pyegupCloud?.claimBank?.()};el.append(b);
+ const goal=prestigeGoal(),nextMultiplier=prestigeMultiplier(s.prestiges+1),can=level()>=goal;const p=document.createElement('p');p.className='note';p.textContent=`현재 레벨 ${fmt(level())} · 재입학 ${s.prestiges}회 · 영구 수익 ×${fmt(permanent())} → ×${fmt(nextMultiplier)}. 이번 재입학은 Lv.${fmt(goal)}부터 가능합니다. 재입학 시 짬, 친구, 구매한 콘텐츠와 일반 강화는 초기화되며 영구 배율, 도감 및 업적 기록과 보석은 유지됩니다.`;el.append(p);
+ const b=document.createElement('button');b.className='bigbutton';b.textContent=can?'재입학하기 · 영구 수익 ×'+fmt(nextMultiplier):'Lv.'+fmt(goal)+'에 해금';b.disabled=!can;b.onclick=()=>{if(level()<prestigeGoal())return;if(!confirm('재입학하면 현재 짬과 구매 콘텐츠가 초기화되며, 영구 수익 배율이 ×'+fmt(nextMultiplier)+'로 상승합니다. 계속할까요?'))return;const next=initial();next.total=s.total;next.prestiges=s.prestiges+1;next.bankRevision=s.bankRevision;next.mana=s.mana;next.pvpRewardsApplied=s.pvpRewardsApplied;next.manaTapBoostUntil=s.manaTapBoostUntil;next.manaAutoTapUntil=s.manaAutoTapUntil;next.manaAutoTapDone=s.manaAutoTapDone;next.loginRewardDay=s.loginRewardDay;next.attendanceDay=s.attendanceDay;next.attendanceCount=s.attendanceCount;next.history=structuredClone(s.history);next.stats=structuredClone(s.stats);next.storyRead=[...s.storyRead];next.storyShown=[...s.storyShown];next.achievements=[...s.achievements];next.achievementClaimed=[...s.achievementClaimed];s=next;streak=0;save();render();if(!adminUnlimited()&&s.prestiges%3===0)void window.pyegupCloud?.claimBank?.()};el.append(b);
  }
 }
 function showRelicResult(i){const r=relics[i];if(!r)return;$('relicResultTitle').textContent='유물 획득! '+r.name;$('relicResultDetail').textContent=(r.type==='tap'?'터치':r.type==='auto'?'자동':'전체')+' 수익 +'+Math.round(r.bonus*100)+'%';$('relicResult').hidden=false;}

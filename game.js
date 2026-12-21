@@ -514,7 +514,12 @@ function drawItems(){const el=$('items');el.replaceChildren();$('panelTitle').te
  });
  }else if(tab==='relics'){
  const p=document.createElement('p');p.className='note';p.textContent='보유 보석 '+fmt(s.mana)+'개';el.append(p);
- const b=document.createElement('button');b.className='bigbutton';b.textContent=s.relics.length>=relics.length?'모든 유물 보유 완료':'유물 항아리 · 미보유 유물 1개 획득 (보석 8개)';b.disabled=s.mana<8||s.relics.length>=relics.length;b.onclick=()=>drawRelic();el.append(b);
+ const jar=document.createElement('section');jar.className='relic-jar-card';
+ const art=document.createElement('img');art.className='relic-jar-art';art.src='assets/relic-jar.png?v=20261221';art.alt='낡은 유물 항아리';art.width=112;art.height=112;art.decoding='async';
+ const info=document.createElement('div');info.className='relic-jar-info';
+ const title=document.createElement('strong');title.textContent='유물 항아리';
+ const detail=document.createElement('small');detail.textContent='미보유 유물 1개 획득 · '+s.relics.length+' / '+relics.length+'개 수집';
+ const b=document.createElement('button');b.className='bigbutton';b.textContent=s.relics.length>=relics.length?'모든 유물 보유 완료':'항아리 열기 · 보석 8개';b.disabled=s.mana<8||s.relics.length>=relics.length;b.onclick=()=>drawRelic();info.append(title,detail,b);jar.append(art,info);el.append(jar);
  relics.forEach((r,i)=>{const owned=s.relics.includes(i);addItem(r.name,`${r.type==='tap'?'터치':r.type==='auto'?'자동':'전체'} 수익 +${Math.round(r.bonus*100)}%`,owned?'보유 중':'항아리에서 획득',()=>{},true)});
  }else if(tab==='prestige'){
  const can=level()>=300;const p=document.createElement('p');p.className='note';p.textContent=`현재 레벨 ${fmt(level())} · 재입학 ${s.prestiges}회 · 영구 수익 배율 ×${permanent().toFixed(1)}. 레벨 300부터 재입학할 수 있습니다. 재입학하면 짬, 친구, 구매한 콘텐츠, 일반 강화가 초기화되고 영구 수익 +10%를 얻습니다. 재입학 보너스 수치는 임시 설정입니다.`;el.append(p);

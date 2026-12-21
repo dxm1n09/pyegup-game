@@ -72,9 +72,10 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
  function paintNickname(value,remaining){nickname=validNickname(value)?value:username;nicknameRemaining=Number.isInteger(remaining)?Math.max(0,Math.min(3,remaining)):0;const header=el('headerNickname');header.textContent=nickname||'';header.title=nickname||'';header.hidden=!nickname;el('nicknameSettings').hidden=!uid;el('nicknameInput').value=nickname||'';el('nicknameRemaining').textContent='남은 변경 '+nicknameRemaining+'회 / 총 3회';el('nicknameChangeBtn').disabled=nicknameRemaining===0;el('nicknameInput').disabled=nicknameRemaining===0;}
  const validProfileName=name=>Array.from(name).length>=1&&Array.from(name).length<=30&&!/[\u0000-\u001f\u007f-\u009f]/.test(name);
  function queueSave(data){if(!ready||!uid)return;pending=data;clearTimeout(timer);timer=setTimeout(()=>void flush(),1800)}
- async function flush(){if(!ready||!uid||!pending)return saving;const data=pending,target=uid,epoch=gameEpoch;pending=null;
- saving=saving.catch(()=>{}).then(async()=>{if(uid!==target||!ready||epoch!==gameEpoch)return;const {error}=await sb.from('game_saves').upsert({user_id:target,reset_epoch:epoch,state:data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;if(uid!==target||!ready||epoch!==gameEpoch)return;const total=window.pyegupLeaderboard?.snapshot?.();if(total){const {error:rankErr}=await sb.from('game_leaderboard').upsert({user_id:target,reset_epoch:epoch,username,nickname,net_worth:total.net_worth,growth_per_second:total.growth_per_second,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(rankErr)throw rankErr}}).catch(e=>{if(uid===target&&epoch===gameEpoch){if(e.message?.includes('GAME_RESET_REQUIRED')){pending=null;void refreshResetInfo()}else{if(!pending)pending=data;message('클라우드 저장 실패: '+e.message)}}});return saving}
- window.pyegupCloud={get ready(){return ready},queueSave,flushNow:()=>{clearTimeout(timer);return flush()},refreshLeaderboard:()=>void refreshLeaderboard(),revealReset};
+ let bankBusy=false,bankSaveFailed=false,bankData=null;
+ async function flush(forceBank=false){if((bankBusy&&!forceBank)||!ready||!uid||!pending)return saving;const data=pending,target=uid,epoch=gameEpoch;pending=null;
+ saving=saving.catch(()=>{}).then(async()=>{if(uid!==target||!ready||epoch!==gameEpoch)return;const {error}=await sb.from('game_saves').upsert({user_id:target,reset_epoch:epoch,state:data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;if(uid!==target||!ready||epoch!==gameEpoch)return;const total=window.pyegupLeaderboard?.snapshot?.();if(total){const {error:rankErr}=await sb.from('game_leaderboard').upsert({user_id:target,reset_epoch:epoch,username,nickname,net_worth:total.net_worth,growth_per_second:total.growth_per_second,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(rankErr)throw rankErr}}).catch(async e=>{if(uid===target&&epoch===gameEpoch){bankSaveFailed=true;if(e.message?.includes('BANK_SYNC_REQUIRED')){pending=null;await recoverBankState();}else if(e.message?.includes('GAME_RESET_REQUIRED')){pending=null;void refreshResetInfo()}else{if(!pending)pending=data;message('클라우드 저장 실패: '+e.message)}}});return saving}
+ window.pyegupCloud={get ready(){return ready},queueSave,flushNow:()=>{clearTimeout(timer);return flush()},refreshLeaderboard:()=>void refreshLeaderboard(),revealReset,claimBank:()=>bankRequest('claim')};
  async function enter(user){const version=++activeVersion;ready=false;window.pyegupAccount.setAdminAllowed(false);window.pyegupAccount.hideLoginReward();window.pyegupAccount.endLoginStory();uid=user.id;username=(user.email||'').split('@')[0];nickname=null;showRestoring('계정 진행 상황 불러오는 중…');
  try{const approval=await sb.rpc('pyegup_approval_status');if(approval.error)throw approval.error;if(version!==activeVersion||uid!==user.id)return;
  if(approval.data?.status!=='approved'){authNotice=approval.data?.status==='rejected'?'가입 신청이 거절되었습니다. 관리자에게 문의하세요.':'가입 승인 대기 중입니다. 관리자가 수락한 뒤 로그인하세요.';message(authNotice);await sb.auth.signOut();return;}
@@ -82,9 +83,9 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
  const [{data,error},verified,resetResult]=await Promise.all([sb.from('game_saves').select('state,reset_epoch').eq('user_id',user.id).maybeSingle(),sb.auth.getUser(),sb.rpc('pyegup_reset_info')]);if(error)throw error;if(resetResult.error)throw resetResult.error;if(version!==activeVersion||uid!==user.id)return;
  const storedNickname=approval.data.nickname||(verified.data?.user?.id===user.id?verified.data.user:user).user_metadata?.game_nickname;paintNickname(storedNickname,approval.data.nickname_remaining);
  gameEpoch=resetResult.data.epoch;resetState=resetResult.data;resetRevealed=false;paintReset();if(data?.state&&data.reset_epoch===gameEpoch)window.pyegupAccount.loadCloud(data.state);else window.pyegupAccount.resetForAccount();if(gameEpoch>0)legacySave=null;
- importBtn.hidden=!legacySave;ready=true;clearRestoreTimer();retryAttempt=0;window.pyegupAccount.setAdminAllowed(!verified.error&&verified.data?.user?.id===user.id&&verified.data.user.app_metadata?.pyegup_admin===true);queueSave(window.pyegupAccount.snapshot());gate.hidden=true;el('logoutBtn').textContent='로그아웃';message('클라우드 연결 완료');window.pyegupAccount.beginLoginStory();void refreshLeaderboard();void pvpRequest('idle');if(isAdmin)void refreshApprovals();
+ importBtn.hidden=!legacySave;ready=true;clearRestoreTimer();retryAttempt=0;window.pyegupAccount.setAdminAllowed(!verified.error&&verified.data?.user?.id===user.id&&verified.data.user.app_metadata?.pyegup_admin===true);queueSave(window.pyegupAccount.snapshot());gate.hidden=true;el('logoutBtn').textContent='로그아웃';message('클라우드 연결 완료');window.pyegupAccount.beginLoginStory();void refreshLeaderboard();void pvpRequest('idle');void bankRequest('claim');if(isAdmin)void refreshApprovals();
  }catch(e){if(version===activeVersion&&uid===user.id){ready=false;showRecovery('계정 연결이 일시적으로 실패했습니다. 저장 데이터 보호를 위해 다시 연결 중입니다.');scheduleRestore();}}finally{if(version===activeVersion)lock(false)} }
- async function exit(){clearRestoreTimer();retryAttempt=0;resetPvp();window.pyegupAccount.resetShareCounter();resetState=null;resetRevealed=false;gameEpoch=0;paintReset();isAdmin=false;clearAdminUsers();approvalList.replaceChildren();window.pyegupAccount.setAdminAllowed(false);window.pyegupAccount.hideLoginReward();window.pyegupAccount.endLoginStory();++activeVersion;ready=false;uid=null;username='';nickname=null;paintNickname('',0);el('nicknameStatus').textContent='';pending=null;clearTimeout(timer);gate.hidden=false;importBtn.hidden=true;showAuthView('login');lock(false);message(authNotice||'게임 아이디와 비밀번호로 로그인하세요.')}
+ async function exit(){resetBankUI();clearRestoreTimer();retryAttempt=0;resetPvp();window.pyegupAccount.resetShareCounter();resetState=null;resetRevealed=false;gameEpoch=0;paintReset();isAdmin=false;clearAdminUsers();approvalList.replaceChildren();window.pyegupAccount.setAdminAllowed(false);window.pyegupAccount.hideLoginReward();window.pyegupAccount.endLoginStory();++activeVersion;ready=false;uid=null;username='';nickname=null;paintNickname('',0);el('nicknameStatus').textContent='';pending=null;clearTimeout(timer);gate.hidden=false;importBtn.hidden=true;showAuthView('login');lock(false);message(authNotice||'게임 아이디와 비밀번호로 로그인하세요.')}
  sb.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(deletingAccount||sessionSwitching||!authBooted)return;if(event==='SIGNED_OUT')void exit();else if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session?.user)void connectSession(session.user)},0)});
  async function loginAccount(){
  const name=el('authEmail').value.trim().toLowerCase(),password=el('authPassword').value;
@@ -114,7 +115,7 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
  signup.onclick=()=>{el('registerId').value=el('authEmail').value.trim().toLowerCase();el('authPassword').value='';showAuthView('signup');message('새 계정 정보를 입력하세요.');el('registerId').focus()};
  back.onclick=()=>{el('authEmail').value=el('registerId').value.trim().toLowerCase();el('signupForm').reset();showAuthView('login');message('게임 아이디와 비밀번호로 로그인하세요.');el('authEmail').focus()};
  el('logoutBtn').onclick=async()=>{if(!confirm('로그아웃할까요?'))return;window.pyegupAccount.saveNow();clearTimeout(timer);await flush();sessionSwitching=true;clearRestoreTimer();try{const {error}=await sb.auth.signOut({scope:'local'});if(error)throw error;await exit();el('settings').close();window.pyegupAccount.resetForAccount()}catch(e){alert('로그아웃 실패: '+e.message)}finally{sessionSwitching=false}};
- const importOld=async()=>{if(!ready||!uid||!legacySave||gameEpoch>0){alert('가져올 기존 저장 데이터가 없습니다.');return}
+ const importOld=async()=>{if(!ready||!uid||!legacySave||gameEpoch>0||window.pyegupAccount.snapshot().bankRevision>0){alert('가져올 기존 저장 데이터가 없습니다.');return}
  if(!confirm('현재 계정의 클라우드 저장을 기존 기기 저장 데이터로 덮어쓸까요?'))return;
  window.pyegupAccount.loadCloud(legacySave,true);queueSave(window.pyegupAccount.snapshot());await flush();el('settings').close();message('기존 진행 상황 가져오기 완료')};
  importBtn.onclick=()=>void importOld();
@@ -130,7 +131,7 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
   if(['approved','rejected'].includes(resetState?.status)&&info.status==='pending')return;
   const changed=info.epoch!==gameEpoch;resetState=info;
   if(changed&&ready){
-   ready=false;pending=null;clearTimeout(timer);gameEpoch=info.epoch;resetRevealed=false;legacySave=null;importBtn.hidden=true;resetPvp();
+   resetBankUI();ready=false;pending=null;clearTimeout(timer);gameEpoch=info.epoch;resetRevealed=false;legacySave=null;importBtn.hidden=true;resetPvp();
    if(el('settings').open)el('settings').close();
    window.pyegupAccount.clearDeletedAccount();window.pyegupAccount.setAdminAllowed(isAdmin);window.pyegupLeaderboard?.setRows?.([]);
    ready=true;window.pyegupAccount.saveNow();window.pyegupAccount.beginLoginStory();
@@ -317,6 +318,70 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
  setInterval(()=>{if(dlg.open){if(pvp?.state==='queue'||pvp?.state==='match')void pvpRequest('sync');else paintPvp()}},700);
  setInterval(()=>{if(dlg.open)paintPvp()},60);
  setInterval(()=>{if(ready&&!dlg.open)void pvpRequest('idle')},15000);
+
+ const bankDialog=el('communityBankDialog');
+ let bankGeneration=0,bankMessage='';
+ function resetBankUI(){bankGeneration++;bankBusy=false;bankData=null;bankMessage='';if(bankDialog.open)bankDialog.close();paintBank()}
+ function paintBank(){
+  const value=bankData?Number(bankData.balance):null;
+  el('bankTotal').textContent=value===null?'—':value.toLocaleString('ko-KR');
+  const pile=el('bankPile'),n=value===null?0:Math.min(42,Math.max(0,value));
+  pile.style.setProperty('--token-size',n<=10?'26px':n<=22?'19px':'13px');
+  if(pile.childElementCount!==n){
+   pile.replaceChildren();
+   for(let i=0;i<n;i++){const token=document.createElement('i');token.className='bank-token';token.style.setProperty('--turn',((i*37)%55-27)+'deg');pile.append(token)}
+  }
+  el('bankOverflow').textContent=value>42?'+'+(value-42).toLocaleString('ko-KR'):'';
+  const state=window.pyegupAccount.snapshot(),target=(Number(bankData?.claimed_milestones)||0)*3+3;
+  el('bankMilestone').textContent='내 재입학 '+state.prestiges+'회 · 다음 보상 '+target+'회';
+  el('bankDonate').disabled=bankBusy||!ready||!bankData||state.mana<8||!window.pyegupAccount.bankAvailable();
+  el('bankDonate').textContent='보석 8개 기부';
+  el('bankRefresh').disabled=bankBusy||!ready;
+  el('bankClose').disabled=bankBusy;
+  el('bankStatus').textContent=bankMessage;
+ }
+ async function recoverBankState(){
+  const target=uid,epoch=gameEpoch;
+  if(!target)return;
+  const {data,error}=await sb.from('game_saves').select('state,reset_epoch').eq('user_id',target).maybeSingle();
+  if(error||!data||target!==uid||epoch!==gameEpoch||data.reset_epoch!==epoch)return;
+  pending=null;window.pyegupAccount.loadCloud(data.state);bankMessage='다른 저장 기록과 동기화했습니다. 다시 확인하세요.';paintBank();
+ }
+ async function bankRequest(action){
+  if(!ready||!uid||bankBusy||!window.pyegupAccount.bankAvailable())return;
+  const target=uid,epoch=gameEpoch,generation=bankGeneration;bankBusy=true;bankMessage='';paintBank();
+  try{
+   if(action!=='status'){
+    bankSaveFailed=false;queueSave(window.pyegupAccount.snapshot());clearTimeout(timer);await flush(true);
+    if(bankSaveFailed)throw Error('SAVE_REQUIRED');
+   }
+   if(target!==uid||epoch!==gameEpoch||generation!==bankGeneration)return;
+   const before=window.pyegupAccount.snapshot().bankRevision||0;
+   const {data,error}=await sb.rpc('pyegup_community_bank',{p_action:action,p_expected:before});
+   if(error)throw error;
+   if(target!==uid||epoch!==gameEpoch||generation!==bankGeneration||data.epoch!==epoch)return;
+   bankData=data;
+   const delta=Number(data.delta), revision=Number(data.revision);
+   if(delta!==0){
+    if(!window.pyegupAccount.applyBankTransfer(before,revision,delta)){await recoverBankState()}
+    bankMessage=delta<0?'기부 완료! 공동 저금통에 보석 8개를 넣었습니다.':'재입학 보상으로 보석 '+delta.toLocaleString('ko-KR')+'개를 받았습니다.';
+   }else if(revision!==before){await recoverBankState()}
+  }catch(e){
+   if(target===uid&&epoch===gameEpoch&&generation===bankGeneration){
+    if(e.message?.includes('BANK_SYNC_REQUIRED'))await recoverBankState();
+    else bankMessage=e.message?.includes('INSUFFICIENT_GEMS')?'보석이 부족합니다.':'저금통 연결 실패. 저장 후 다시 시도하세요.';
+   }
+  }finally{
+   if(target===uid&&epoch===gameEpoch&&generation===bankGeneration){bankBusy=false;paintBank();if(pending)void flush()}
+  }
+ }
+ el('bankOpen').onclick=()=>{if(!ready)return;if(!bankDialog.open)bankDialog.showModal();paintBank();void bankRequest('claim')};
+ el('bankDonate').onclick=()=>{if(!ready||bankBusy||!confirm('보석 8개를 공동 저금통에 기부할까요? 기부는 선택이며 유물 획득과 관계없습니다.'))return;void bankRequest('donate')};
+ el('bankRefresh').onclick=()=>void bankRequest('claim');
+ el('bankClose').onclick=()=>{if(!bankBusy)bankDialog.close()};
+ bankDialog.addEventListener('cancel',e=>{if(bankBusy)e.preventDefault()});
+ setInterval(()=>{if(ready&&bankDialog.open&&!bankBusy)void bankRequest('status')},7000);
+
  authBooted=true;void restoreSession();
 
 }

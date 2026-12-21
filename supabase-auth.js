@@ -66,7 +66,7 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
 
  let uid=null,ready=false,pending=null,timer=null,saving=Promise.resolve(),activeVersion=0,username='',nickname=null,authNotice='',isAdmin=false,deletingAccount=false,nicknameRemaining=0,nicknameBusy=false,gameEpoch=0,resetState=null,resetBusy=false,resetRevealed=false;
  const emailFor=name=>name+'@'+cfg.authDomain;
- async function refreshLeaderboard(){if(!uid||!ready)return;const {data,error}=await sb.from('game_leaderboard').select('username,nickname,net_worth,growth_per_second,updated_at').limit(1000);if(error){window.pyegupLeaderboard?.setError(error.message);return}window.pyegupLeaderboard?.setRows((data||[]).map(row=>({...row,username:row.nickname||row.username,net_worth:Number(row.net_worth),growth_per_second:Number(row.growth_per_second)})))}
+ async function refreshLeaderboard(){if(!uid||!ready)return;const {data,error}=await sb.from('game_leaderboard').select('username,nickname,net_worth,growth_per_second,updated_at,level,prestige_count').limit(1000);if(error){window.pyegupLeaderboard?.setError(error.message);return}window.pyegupLeaderboard?.setRows((data||[]).map(row=>({...row,username:row.nickname||row.username,net_worth:Number(row.net_worth),growth_per_second:Number(row.growth_per_second),level:Number(row.level),prestige_count:Number(row.prestige_count)})))}
  const validName=name=>/^[a-z][a-z0-9_]{3,19}$/.test(name);
  const validNickname=name=>typeof name==='string'&&name===name.trim()&&Array.from(name).length>=2&&Array.from(name).length<=20&&!/[\u0000-\u001f\u007f-\u009f]/.test(name);
  function paintNickname(value,remaining){nickname=validNickname(value)?value:username;nicknameRemaining=Number.isInteger(remaining)?Math.max(0,Math.min(3,remaining)):0;const header=el('headerNickname');header.textContent=nickname||'';header.title=nickname||'';header.hidden=!nickname;el('nicknameSettings').hidden=!uid;el('nicknameInput').value=nickname||'';el('nicknameRemaining').textContent='남은 변경 '+nicknameRemaining+'회 / 총 3회';el('nicknameChangeBtn').disabled=nicknameRemaining===0;el('nicknameInput').disabled=nicknameRemaining===0;}
@@ -84,7 +84,7 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
  gameEpoch=resetResult.data.epoch;resetState=resetResult.data;resetRevealed=false;paintReset();if(data?.state&&data.reset_epoch===gameEpoch)window.pyegupAccount.loadCloud(data.state);else window.pyegupAccount.resetForAccount();if(gameEpoch>0)legacySave=null;
  importBtn.hidden=!legacySave;ready=true;clearRestoreTimer();retryAttempt=0;window.pyegupAccount.setAdminAllowed(!verified.error&&verified.data?.user?.id===user.id&&verified.data.user.app_metadata?.pyegup_admin===true);queueSave(window.pyegupAccount.snapshot());gate.hidden=true;el('logoutBtn').textContent='로그아웃';message('클라우드 연결 완료');window.pyegupAccount.beginLoginStory();void refreshLeaderboard();void pvpRequest('idle');if(isAdmin)void refreshApprovals();
  }catch(e){if(version===activeVersion&&uid===user.id){ready=false;showRecovery('계정 연결이 일시적으로 실패했습니다. 저장 데이터 보호를 위해 다시 연결 중입니다.');scheduleRestore();}}finally{if(version===activeVersion)lock(false)} }
- async function exit(){clearRestoreTimer();retryAttempt=0;resetPvp();window.pyegupAccount.resetShareCounter();resetState=null;resetRevealed=false;gameEpoch=0;paintReset();isAdmin=false;window.pyegupAccount.setAdminAllowed(false);window.pyegupAccount.hideLoginReward();window.pyegupAccount.endLoginStory();++activeVersion;ready=false;uid=null;username='';nickname=null;paintNickname('',0);el('nicknameStatus').textContent='';pending=null;clearTimeout(timer);gate.hidden=false;importBtn.hidden=true;showAuthView('login');lock(false);message(authNotice||'게임 아이디와 비밀번호로 로그인하세요.')}
+ async function exit(){clearRestoreTimer();retryAttempt=0;resetPvp();window.pyegupAccount.resetShareCounter();resetState=null;resetRevealed=false;gameEpoch=0;paintReset();isAdmin=false;clearAdminUsers();approvalList.replaceChildren();window.pyegupAccount.setAdminAllowed(false);window.pyegupAccount.hideLoginReward();window.pyegupAccount.endLoginStory();++activeVersion;ready=false;uid=null;username='';nickname=null;paintNickname('',0);el('nicknameStatus').textContent='';pending=null;clearTimeout(timer);gate.hidden=false;importBtn.hidden=true;showAuthView('login');lock(false);message(authNotice||'게임 아이디와 비밀번호로 로그인하세요.')}
  sb.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(deletingAccount||sessionSwitching||!authBooted)return;if(event==='SIGNED_OUT')void exit();else if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session?.user)void connectSession(session.user)},0)});
  async function loginAccount(){
  const name=el('authEmail').value.trim().toLowerCase(),password=el('authPassword').value;
@@ -233,6 +233,30 @@ if(!cfg?.url||!cfg?.anonKey||!cfg?.authDomain||!/^https:\/\//.test(cfg.url)||!/^
   }
  });
 
+ const adminUsersPanel=el('adminUsersPanel'),adminUsersList=el('adminUsersList');
+ let userListRequest=0;
+ function clearAdminUsers(){userListRequest++;adminUsersPanel.hidden=true;adminUsersList.replaceChildren();el('adminUsersToggle').textContent='사용자 목록 보기';}
+ async function refreshAdminUsers(){
+  if(!ready||!isAdmin||adminUsersPanel.hidden)return;
+  const target=uid,request=++userListRequest;
+  adminUsersList.textContent='불러오는 중…';
+  const {data,error}=await sb.rpc('pyegup_admin_user_list');
+  if(uid!==target||!ready||!isAdmin||adminUsersPanel.hidden||request!==userListRequest)return;
+  adminUsersList.replaceChildren();
+  if(error){adminUsersList.textContent='사용자 목록을 불러오지 못했습니다.';return}
+  const rows=Array.isArray(data)?data:[];
+  const count=document.createElement('p');count.textContent='전체 '+rows.length+'명';adminUsersList.append(count);
+  for(const row of rows){
+   const card=document.createElement('div');card.className='approval-card';
+   const name=document.createElement('strong');name.textContent=row.name||'이름 미등록';
+   const info=document.createElement('p');info.textContent='아이디: '+row.username+' / 닉네임: '+(row.nickname||'미등록');
+   const status=document.createElement('p');status.textContent='가입 상태: '+({approved:'승인 완료',pending:'승인 대기',rejected:'거절'}[row.status]||'확인 필요');
+   card.append(name,info,status);adminUsersList.append(card);
+  }
+ }
+ el('adminUsersToggle').onclick=()=>{if(!ready||!isAdmin)return;if(!adminUsersPanel.hidden){clearAdminUsers();return}adminUsersPanel.hidden=false;el('adminUsersToggle').textContent='사용자 목록 닫기';void refreshAdminUsers()};
+ el('adminUsersRefresh').onclick=()=>void refreshAdminUsers();
+ el('settings').addEventListener('close',clearAdminUsers);
  const approvalList=el('approvalList');
  async function refreshApprovals(){
   if(!ready||!isAdmin)return;

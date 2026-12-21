@@ -478,7 +478,7 @@ function showLeaderboard(container){
  if(leaderboardError)displayRow(container,'순위표 연결 오류',leaderboardError);
  if(!leaderboardRows.length){displayRow(container,'순위 데이터 없음','계정별 클라우드 동기화 후 표시됩니다.');return}
  const now=Date.now(),rows=leaderboardRows.map(row=>({...row,calculated:row.net_worth+leaderboardAssetGrowth(row,now)})).sort((a,b)=>b.calculated-a.calculated);
- rows.slice(0,100).forEach((row,i)=>displayRow(container,(i+1)+'위 · '+row.username,fmt(row.calculated)+' 짬'));
+ rows.slice(0,100).forEach((row,i)=>displayRow(container,(i+1)+'위 · '+row.username,fmt(row.calculated)+' 짬 · Lv.'+fmt(row.level)+' · 재입학 '+fmt(row.prestige_count)+'회'));
 }
 window.pyegupLeaderboard={
  snapshot:leaderboardSnapshot,
